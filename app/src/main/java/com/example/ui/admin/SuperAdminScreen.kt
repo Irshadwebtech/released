@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -57,8 +58,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -70,6 +73,7 @@ import com.example.data.local.EmployeeEntity
 import com.example.data.local.HrRequestEntity
 import com.example.ui.landing.DigitalEmployeeCardPreview
 import com.example.ui.login.AdminTab
+import com.example.ui.login.AssignedCredentialsInfo
 import com.example.ui.login.EmployeeFormState
 import com.example.ui.login.HrPortalBrandLogo
 import com.example.ui.theme.PortalEmerald
@@ -89,6 +93,7 @@ fun SuperAdminScreen(
   activeTab: AdminTab,
   searchQuery: String,
   employeeForm: EmployeeFormState,
+  assignedCredentialsPopup: AssignedCredentialsInfo?,
   previewCardEmployee: EmployeeEntity?,
   onSelectTab: (AdminTab) -> Unit,
   onSearchChange: (String) -> Unit,
@@ -96,6 +101,9 @@ fun SuperAdminScreen(
   onOpenEditEmployee: (EmployeeEntity) -> Unit,
   onDismissEmployeeForm: () -> Unit,
   onUpdateEmployeeForm: ((EmployeeFormState) -> EmployeeFormState) -> Unit,
+  onGenerateEmployeeId: () -> Unit,
+  onGenerateEmployeePassword: () -> Unit,
+  onDismissAssignedCredentialsPopup: () -> Unit,
   onSaveEmployeeForm: (String) -> Unit,
   onPreviewCard: (EmployeeEntity?) -> Unit,
   onDeleteEmployee: (String, String) -> Unit,
@@ -463,8 +471,25 @@ fun SuperAdminScreen(
           onValueChange = { value -> onUpdateEmployeeForm { it.copy(employeeId = value) } },
           enabled = !employeeForm.isEditing,
           singleLine = true,
-          label = { Text("Employee ID / Username *") },
+          label = { Text("Assign ID Number *") },
           placeholder = { Text("e.g. 2603937588") },
+          trailingIcon =
+            if (!employeeForm.isEditing) {
+              {
+                TextButton(
+                  onClick = onGenerateEmployeeId,
+                  modifier = Modifier.testTag("admin_generate_id_button"),
+                ) {
+                  Text(
+                    text = "Auto ID",
+                    color = PortalEmerald,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                  )
+                }
+              }
+            } else {
+              null
+            },
           modifier = Modifier.fillMaxWidth().testTag("admin_form_employee_id"),
         )
         Spacer(modifier = Modifier.height(10.dp))
@@ -479,7 +504,19 @@ fun SuperAdminScreen(
               else "Assign Login Password *"
             )
           },
-          placeholder = { Text("Enter password for employee login") },
+          placeholder = { Text("Enter password for user login") },
+          trailingIcon = {
+            TextButton(
+              onClick = onGenerateEmployeePassword,
+              modifier = Modifier.testTag("admin_generate_password_button"),
+            ) {
+              Text(
+                text = "Generate",
+                color = PortalEmerald,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+              )
+            }
+          },
           modifier = Modifier.fillMaxWidth().testTag("admin_form_password"),
         )
         Spacer(modifier = Modifier.height(10.dp))
@@ -664,6 +701,70 @@ fun SuperAdminScreen(
         Spacer(modifier = Modifier.height(20.dp))
       }
     }
+  }
+
+  // Assigned Credentials Confirmation Dialog
+  if (assignedCredentialsPopup != null) {
+    val clipboard = LocalClipboardManager.current
+    AlertDialog(
+      onDismissRequest = onDismissAssignedCredentialsPopup,
+      containerColor = Color.White,
+      title = {
+        Text(
+          text = "User Login Credentials Assigned",
+          style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp),
+          color = PortalTextPrimary,
+        )
+      },
+      text = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          Text(
+            text = "Share these credentials with ${assignedCredentialsPopup.fullName}. On login, a local OTP verification code will be sent automatically.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = PortalTextSecondary,
+          )
+          Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = Color(0xFFEBF7F0),
+            modifier = Modifier.fillMaxWidth(),
+          ) {
+            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+              Text(
+                text = "ID Number: ${assignedCredentialsPopup.idNumber}",
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
+                color = PortalTextPrimary,
+              )
+              Text(
+                text = "Password: ${assignedCredentialsPopup.password}",
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
+                color = PortalTextPrimary,
+              )
+            }
+          }
+        }
+      },
+      confirmButton = {
+        Button(
+          onClick = onDismissAssignedCredentialsPopup,
+          colors = ButtonDefaults.buttonColors(containerColor = PortalEmerald),
+        ) {
+          Text(stringResource(R.string.action_done))
+        }
+      },
+      dismissButton = {
+        TextButton(
+          onClick = {
+            clipboard.setText(
+              AnnotatedString(
+                "ID Number: ${assignedCredentialsPopup.idNumber}\nPassword: ${assignedCredentialsPopup.password}"
+              )
+            )
+          }
+        ) {
+          Text("Copy", color = PortalEmerald)
+        }
+      },
+    )
   }
 }
 

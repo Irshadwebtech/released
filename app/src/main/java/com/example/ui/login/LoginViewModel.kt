@@ -104,12 +104,19 @@ data class EmployeeFormState(
   val errorMessage: String? = null,
 )
 
+data class AssignedCredentialsInfo(
+  val fullName: String,
+  val idNumber: String,
+  val password: String,
+)
+
 data class LoginUiState(
   val destination: PortalDestination = PortalDestination.LOGIN,
   val activeTab: PortalTab = PortalTab.HOME,
   val adminTab: AdminTab = AdminTab.EMPLOYEES,
   val adminSearchQuery: String = "",
   val employeeForm: EmployeeFormState = EmployeeFormState(),
+  val assignedCredentialsPopup: AssignedCredentialsInfo? = null,
   val previewCardEmployee: EmployeeEntity? = null,
   val username: String = "",
   val password: String = "",
@@ -372,6 +379,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         passwordError = null,
       )
     }
+    LocalOtpNotifier.showLocalOtpNotification(getApplication(), employeeId, otp)
     startOtpCountdown()
   }
 
@@ -399,6 +407,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
 
   fun onResendOtp() {
     val otp = (1000..9999).random().toString()
+    val empId = _uiState.value.pendingAuthEmployeeId.orEmpty()
     _uiState.update {
       it.copy(
         generatedOtp = otp,
@@ -407,7 +416,18 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         otpSecondsRemaining = 60,
       )
     }
+    if (empId.isNotEmpty()) {
+      LocalOtpNotifier.showLocalOtpNotification(getApplication(), empId, otp)
+    }
     startOtpCountdown()
+  }
+
+  fun onRepostLocalOtpNotification() {
+    val current = _uiState.value
+    val empId = current.pendingAuthEmployeeId ?: return
+    if (current.generatedOtp.isNotEmpty()) {
+      LocalOtpNotifier.showLocalOtpNotification(getApplication(), empId, current.generatedOtp)
+    }
   }
 
   fun onVerifyOtpClick(invalidOtpMsg: String, expiredOtpMsg: String) {
@@ -507,6 +527,24 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     _uiState.update { it.copy(employeeForm = transform(it.employeeForm).copy(errorMessage = null)) }
   }
 
+  fun onGenerateEmployeeId() {
+    val generatedId = "260" + (1000000..9999999).random().toString()
+    _uiState.update {
+      it.copy(employeeForm = it.employeeForm.copy(employeeId = generatedId, errorMessage = null))
+    }
+  }
+
+  fun onGenerateEmployeePassword() {
+    val generatedPassword = (100000..999999).random().toString()
+    _uiState.update {
+      it.copy(employeeForm = it.employeeForm.copy(password = generatedPassword, errorMessage = null))
+    }
+  }
+
+  fun onDismissAssignedCredentialsPopup() {
+    _uiState.update { it.copy(assignedCredentialsPopup = null) }
+  }
+
   fun onSaveEmployeeForm(savedMessageTemplate: String) {
     val form = _uiState.value.employeeForm
     val empId = form.employeeId.trim()
@@ -578,6 +616,16 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
       _uiState.update {
         it.copy(
           employeeForm = EmployeeFormState(),
+          assignedCredentialsPopup =
+            if (rawPass.isNotEmpty()) {
+              AssignedCredentialsInfo(
+                fullName = name,
+                idNumber = empId,
+                password = rawPass,
+              )
+            } else {
+              null
+            },
           snackbarMessage = String.format(savedMessageTemplate, name),
         )
       }

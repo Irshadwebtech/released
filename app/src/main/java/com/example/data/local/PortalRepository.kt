@@ -19,8 +19,8 @@ class PortalRepository(
   fun observeEmployeeAppointments(employeeId: String): Flow<List<HrAppointmentEntity>> =
     hrAppointmentDao.observeAppointmentsForEmployee(employeeId)
 
-  suspend fun authenticateEmployee(employeeId: String, rawPassword: String): EmployeeEntity? {
-    val employee = employeeDao.getEmployeeById(employeeId.trim()) ?: return null
+  suspend fun authenticateEmployee(loginId: String, rawPassword: String): EmployeeEntity? {
+    val employee = employeeDao.getEmployeeByLoginId(loginId.trim()) ?: return null
     if (!employee.isActive) return null
     return if (PasswordHasher.verify(rawPassword, employee.passwordHash)) employee else null
   }

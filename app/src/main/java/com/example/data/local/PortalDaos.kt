@@ -14,6 +14,9 @@ interface EmployeeDao {
   @Query("SELECT * FROM employees WHERE employeeId = :employeeId LIMIT 1")
   suspend fun getEmployeeById(employeeId: String): EmployeeEntity?
 
+  @Query("SELECT * FROM employees WHERE employeeId = :loginId OR cardNumber = :loginId LIMIT 1")
+  suspend fun getEmployeeByLoginId(loginId: String): EmployeeEntity?
+
   @Query("SELECT * FROM employees WHERE employeeId = :employeeId LIMIT 1")
   fun observeEmployeeById(employeeId: String): Flow<EmployeeEntity?>
 

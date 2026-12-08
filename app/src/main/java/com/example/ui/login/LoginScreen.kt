@@ -189,6 +189,7 @@ fun HRPortalRoute(loginViewModel: LoginViewModel = viewModel()) {
               loginViewModel.onVerifyOtpClick(invalidOtpError, expiredOtpError)
             },
             onResendClick = loginViewModel::onResendOtp,
+            onNotificationPermissionGranted = loginViewModel::onRepostLocalOtpNotification,
             modifier = Modifier.padding(innerPadding),
           )
         }
@@ -215,6 +216,7 @@ fun HRPortalRoute(loginViewModel: LoginViewModel = viewModel()) {
             activeTab = uiState.adminTab,
             searchQuery = uiState.adminSearchQuery,
             employeeForm = uiState.employeeForm,
+            assignedCredentialsPopup = uiState.assignedCredentialsPopup,
             previewCardEmployee = uiState.previewCardEmployee,
             onSelectTab = loginViewModel::onSelectAdminTab,
             onSearchChange = loginViewModel::onAdminSearchChange,
@@ -222,6 +224,9 @@ fun HRPortalRoute(loginViewModel: LoginViewModel = viewModel()) {
             onOpenEditEmployee = loginViewModel::onOpenEditEmployee,
             onDismissEmployeeForm = loginViewModel::onDismissEmployeeForm,
             onUpdateEmployeeForm = loginViewModel::onUpdateEmployeeForm,
+            onGenerateEmployeeId = loginViewModel::onGenerateEmployeeId,
+            onGenerateEmployeePassword = loginViewModel::onGenerateEmployeePassword,
+            onDismissAssignedCredentialsPopup = loginViewModel::onDismissAssignedCredentialsPopup,
             onSaveEmployeeForm = loginViewModel::onSaveEmployeeForm,
             onPreviewCard = loginViewModel::onPreviewEmployeeCard,
             onDeleteEmployee = loginViewModel::onDeleteEmployee,
