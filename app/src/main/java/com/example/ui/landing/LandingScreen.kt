@@ -34,7 +34,7 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.FlightTakeoff
-import androidx.compose.material.icons.outlined.ReceiptLong
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -784,7 +784,7 @@ private fun mostUsedIconFor(serviceId: String): ImageVector =
   when (serviceId) {
     "att_leave" -> Icons.Outlined.EventAvailable
     "pay_cert" -> Icons.Outlined.Description
-    "pay_slips" -> Icons.Outlined.ReceiptLong
+    "pay_slips" -> Icons.AutoMirrored.Outlined.ReceiptLong
     "visa_iqama" -> Icons.Outlined.FlightTakeoff
     else -> Icons.Outlined.BeachAccess
   }
@@ -1013,7 +1013,7 @@ private fun GeneralServiceIcon(serviceId: GeneralServiceId, modifier: Modifier =
     }
     GeneralServiceId.PAYSLIPS_BENEFITS -> {
       Icon(
-        imageVector = Icons.Outlined.ReceiptLong,
+        imageVector = Icons.AutoMirrored.Outlined.ReceiptLong,
         contentDescription = null,
         tint = PortalEmerald,
         modifier = modifier,

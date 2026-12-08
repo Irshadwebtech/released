@@ -174,11 +174,11 @@ fun InquiriesScreen(
           )
           if (!employee?.phoneNumber.isNullOrBlank()) {
             Spacer(modifier = Modifier.height(8.dp))
-            ProfileDetailRow(label = "Phone", value = employee?.phoneNumber.orEmpty())
+            ProfileDetailRow(label = "Phone", value = employee.phoneNumber)
           }
           if (!employee?.email.isNullOrBlank()) {
             Spacer(modifier = Modifier.height(8.dp))
-            ProfileDetailRow(label = "Work Email", value = employee?.email.orEmpty())
+            ProfileDetailRow(label = "Work Email", value = employee.email)
           }
           Spacer(modifier = Modifier.height(8.dp))
           ProfileDetailRow(
