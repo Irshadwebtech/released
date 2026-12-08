@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,13 +29,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.filled.VerifiedUser
+import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.BeachAccess
 import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.EventAvailable
+import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.FlightTakeoff
-import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.ManageAccounts
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -78,6 +82,7 @@ import com.example.data.local.EmployeeEntity
 import com.example.ui.login.AllHrServicesCatalog
 import com.example.ui.login.GeneralServiceId
 import com.example.ui.login.HrPortalBrandLogo
+import com.example.ui.login.HrSectorId
 import com.example.ui.login.HrServiceItem
 import com.example.ui.login.PortalTab
 import com.example.ui.theme.HRPortalTheme
@@ -136,7 +141,48 @@ private val ExtendedGeneralServices =
       ),
     )
 
-private val MostUsedServiceIds = listOf("att_leave", "pay_cert", "pay_slips", "visa_iqama")
+private data class QuickAccessItem(
+  val id: String,
+  val title: String,
+  val subtitle: String,
+  val sector: HrSectorId,
+  val icon: ImageVector,
+)
+
+private val AbsherQuickAccessItems =
+  listOf(
+    QuickAccessItem(
+      id = "my_vehicles",
+      title = "My Vehicles",
+      subtitle = "View details, renew documents, report accidents, and much more.",
+      sector = HrSectorId.TRAFFIC,
+      icon = Icons.Outlined.DirectionsCar,
+    ),
+    QuickAccessItem(
+      id = "family_members",
+      title = "Family Members",
+      subtitle = "Manage family registry, newborn registration & dependents.",
+      sector = HrSectorId.FAMILY_WORKERS,
+      icon = Icons.Outlined.Groups,
+    ),
+    QuickAccessItem(
+      id = "domestic_workers",
+      title = "Domestic Workers",
+      subtitle = "Renew worker Iqamas, exit/re-entry visas & transfers.",
+      sector = HrSectorId.FAMILY_WORKERS,
+      icon = Icons.Outlined.ManageAccounts,
+    ),
+    QuickAccessItem(
+      id = "absher_reports",
+      title = "Absher Reports",
+      subtitle = "Issue verified official electronic reports & authorizations.",
+      sector = HrSectorId.ABSHER_REPORTS,
+      icon = Icons.Outlined.Description,
+    ),
+  )
+
+private val MostUsedServiceIds =
+  listOf("jawazat_iqama", "jawazat_exit", "traffic_violations", "absher_report")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -149,6 +195,7 @@ fun LandingScreen(
   isViewAllOpen: Boolean,
   onSignOutClick: () -> Unit,
   onNavigateTab: (PortalTab) -> Unit,
+  onOpenSector: (HrSectorId) -> Unit = {},
   onServiceClick: (GeneralServiceId) -> Unit,
   onMostUsedServiceClick: (HrServiceItem) -> Unit,
   onDismissServiceDetail: () -> Unit,
@@ -338,6 +385,15 @@ fun LandingScreen(
           Modifier.padding(horizontal = 20.dp)
             .clickable { onServiceClick(GeneralServiceId.EMPLOYEE_CARD) }
             .testTag("home_arabic_resident_card"),
+      )
+
+      Spacer(modifier = Modifier.height(20.dp))
+
+      // Absher-styled "Quick Access" emerald container (My Vehicles, Family Members, Workers, Reports)
+      AbsherQuickAccessSection(
+        employee = employee,
+        onItemClick = { item -> onOpenSector(item.sector) },
+        modifier = Modifier.fillMaxWidth(),
       )
 
       Spacer(modifier = Modifier.height(20.dp))
@@ -741,12 +797,161 @@ fun DigitalEmployeeCardPreview(
   )
 }
 
+@Composable
+private fun AbsherQuickAccessSection(
+  employee: EmployeeEntity?,
+  onItemClick: (QuickAccessItem) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val items =
+    AbsherQuickAccessItems.map { item ->
+      val dynamicSubtitle =
+        when (item.id) {
+          "my_vehicles" -> {
+            val vehicle = employee?.vehicleDetails.orEmpty()
+            val count = employee?.trafficViolationsCount ?: 0
+            val fine = employee?.trafficViolationsAmountSar ?: 0
+            if (vehicle.isNotBlank()) "$vehicle · Violations: $count ($fine SAR)"
+            else if (count > 0) "$count traffic violation(s) ($fine SAR) · View & pay fines."
+            else item.subtitle
+          }
+          "family_members" -> {
+            val count = employee?.familyMembersCount ?: 0
+            if (count > 0) "$count registered family member(s) · Manage Iqamas & visas."
+            else item.subtitle
+          }
+          "domestic_workers" -> {
+            val count = employee?.domesticWorkersCount ?: 0
+            if (count > 0) "$count registered domestic worker(s) · Renewals & visas."
+            else item.subtitle
+          }
+          "absher_reports" -> {
+            val code = employee?.absherReportCode.orEmpty()
+            if (code.isNotBlank()) "Assigned Report Ref: $code · Tap to issue or verify."
+            else item.subtitle
+          }
+          else -> item.subtitle
+        }
+      item.copy(subtitle = dynamicSubtitle)
+    }
+
+  Box(
+    modifier =
+      modifier
+        .background(
+          Brush.linearGradient(
+            colors = listOf(Color(0xFF0A6E3C), Color(0xFF0E7D45)),
+          )
+        )
+  ) {
+    Canvas(modifier = Modifier.matchParentSize()) {
+      val step = 28.dp.toPx()
+      var x = 0f
+      while (x < size.width) {
+        drawLine(
+          color = Color.White.copy(alpha = 0.06f),
+          start = Offset(x, 0f),
+          end = Offset(x, size.height),
+          strokeWidth = 1.5f,
+        )
+        drawLine(
+          color = Color.White.copy(alpha = 0.05f),
+          start = Offset(x, size.height * 0.2f),
+          end = Offset(x + step * 0.8f, size.height * 0.2f),
+          strokeWidth = 1.5f,
+        )
+        x += step
+      }
+    }
+
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp)) {
+      Text(
+        text = stringResource(R.string.section_quick_access),
+        style =
+          MaterialTheme.typography.titleMedium.copy(
+            fontSize = 19.sp,
+            fontWeight = FontWeight.Bold,
+          ),
+        color = Color.White,
+        modifier = Modifier.padding(horizontal = 20.dp),
+      )
+
+      Spacer(modifier = Modifier.height(14.dp))
+
+      Row(
+        modifier =
+          Modifier.fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        items.forEach { item ->
+          val cardShape = RoundedCornerShape(14.dp)
+          Surface(
+            modifier =
+              Modifier.width(268.dp)
+                .shadow(
+                  elevation = 3.dp,
+                  shape = cardShape,
+                  ambientColor = Color.Black.copy(alpha = 0.14f),
+                  spotColor = Color.Black.copy(alpha = 0.14f),
+                )
+                .clip(cardShape)
+                .clickable { onItemClick(item) }
+                .testTag("quick_access_${item.id}"),
+            shape = cardShape,
+            color = Color.White,
+          ) {
+            Row(
+              modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Box(
+                modifier =
+                  Modifier.size(46.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFFEBF7F0)),
+                contentAlignment = Alignment.Center,
+              ) {
+                Icon(
+                  imageVector = item.icon,
+                  contentDescription = item.title,
+                  tint = PortalEmerald,
+                  modifier = Modifier.size(26.dp),
+                )
+              }
+              Spacer(modifier = Modifier.width(12.dp))
+              Column(modifier = Modifier.weight(1f)) {
+                Text(
+                  text = item.title,
+                  style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.5.sp, fontWeight = FontWeight.Bold),
+                  color = PortalTextPrimary,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(modifier = Modifier.height(3.dp))
+                Text(
+                  text = item.subtitle,
+                  style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                  color = PortalTextSecondary,
+                  maxLines = 2,
+                  overflow = TextOverflow.Ellipsis,
+                )
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
 private fun mostUsedIconFor(serviceId: String): ImageVector =
   when (serviceId) {
-    "att_leave" -> Icons.Outlined.EventAvailable
-    "pay_cert" -> Icons.Outlined.Description
-    "pay_slips" -> Icons.AutoMirrored.Outlined.ReceiptLong
-    "visa_iqama" -> Icons.Outlined.FlightTakeoff
+    "jawazat_iqama" -> Icons.Outlined.Badge
+    "jawazat_exit" -> Icons.Outlined.FlightTakeoff
+    "traffic_violations" -> Icons.Outlined.DirectionsCar
+    "absher_report" -> Icons.Outlined.Description
     else -> Icons.Outlined.BeachAccess
   }
 

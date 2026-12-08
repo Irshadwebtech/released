@@ -60,7 +60,13 @@ import com.example.ui.theme.PortalTextPrimary
 import com.example.ui.theme.PortalTextSecondary
 
 private val BookingDepartments =
-  listOf("Employee Relations", "Visa & Mobility", "Payroll & Benefits", "IT & Badge Desk")
+  listOf(
+    "Civil Affairs (الأحوال المدنية)",
+    "Passports - Jawazat (الجوازات)",
+    "Traffic Department (المرور)",
+    "Driving School Training (مدرسة القيادة)",
+    "Expatriate Affairs (شؤون الوافدين)",
+  )
 
 private val BookingSlots =
   listOf(

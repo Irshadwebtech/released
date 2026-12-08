@@ -1,6 +1,9 @@
 package com.example.ui.inquiries
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,7 +51,9 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.local.EmployeeEntity
 import com.example.ui.login.HrRequestRecord
+import com.example.ui.login.InquiryType
 import com.example.ui.theme.PortalEmerald
+import com.example.ui.theme.PortalFieldBorder
 import com.example.ui.theme.PortalInfoBlue
 import com.example.ui.theme.PortalLandingBackground
 import com.example.ui.theme.PortalTextMuted
@@ -61,6 +66,8 @@ fun InquiriesScreen(
   employee: EmployeeEntity?,
   doNotLogout: Boolean,
   requests: List<HrRequestRecord>,
+  selectedInquiryType: InquiryType = InquiryType.IQAMA_VALIDITY,
+  onSelectInquiryType: (InquiryType) -> Unit = {},
   verifyInput: String,
   verifyResult: String?,
   onVerifyInputChange: (String) -> Unit,
@@ -156,17 +163,57 @@ fun InquiriesScreen(
           Spacer(modifier = Modifier.height(14.dp))
           HorizontalDivider(color = Color(0xFFF0F2F1))
           Spacer(modifier = Modifier.height(12.dp))
-          ProfileDetailRow(label = "Job Title", value = employee?.jobTitle ?: "Employee")
+          ProfileDetailRow(label = "Occupation (المهنة)", value = employee?.jobTitle ?: "عامل إنشاءات")
+          if (!employee?.arabicName.isNullOrBlank()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            ProfileDetailRow(label = "Arabic Name", value = employee.arabicName)
+          }
           Spacer(modifier = Modifier.height(8.dp))
           ProfileDetailRow(
-            label = "ID Card Number",
-            value = "${employee?.cardNumber ?: "ID-$employeeId"} (${employee?.cardValidity ?: "12/2027"})",
+            label = "Iqama / ID Number",
+            value = "${employee?.employeeId ?: employeeId} (Exp: ${employee?.cardValidity ?: "2027/03/05"})",
           )
           Spacer(modifier = Modifier.height(8.dp))
           ProfileDetailRow(
-            label = "Work Permit / Contract",
-            value = employee?.workPermitExpiry ?: "Dec 2027",
+            label = "Nationality & Birth Date",
+            value = "${employee?.nationality ?: "باكستان"} · ${employee?.birthDate ?: "2003/03/15"}",
           )
+          Spacer(modifier = Modifier.height(8.dp))
+          ProfileDetailRow(
+            label = "Employer ID (صاحب العمل)",
+            value = employee?.employerId ?: "7052420382",
+          )
+          Spacer(modifier = Modifier.height(8.dp))
+          ProfileDetailRow(
+            label = "Work Location",
+            value = employee?.workLocation ?: "المنطقة الشرقية",
+          )
+          if (!employee?.passportNumber.isNullOrBlank()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            ProfileDetailRow(label = "Passport No (رقم الجواز)", value = employee.passportNumber)
+          }
+          if (!employee?.borderNumber.isNullOrBlank()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            ProfileDetailRow(label = "Border No (رقم الحدود)", value = employee.borderNumber)
+          }
+          if (!employee?.vehicleDetails.isNullOrBlank()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            ProfileDetailRow(label = "Registered Vehicle", value = employee.vehicleDetails)
+          }
+          Spacer(modifier = Modifier.height(8.dp))
+          ProfileDetailRow(
+            label = "Traffic Violations",
+            value = "${employee?.trafficViolationsCount ?: 0} (${employee?.trafficViolationsAmountSar ?: 0} SAR)",
+          )
+          Spacer(modifier = Modifier.height(8.dp))
+          ProfileDetailRow(
+            label = "Family / Workers",
+            value = "${employee?.familyMembersCount ?: 0} Family · ${employee?.domesticWorkersCount ?: 0} Workers",
+          )
+          if (!employee?.absherReportCode.isNullOrBlank()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            ProfileDetailRow(label = "Absher Report Ref", value = employee.absherReportCode)
+          }
           Spacer(modifier = Modifier.height(8.dp))
           ProfileDetailRow(
             label = "Medical Insurance",
@@ -178,7 +225,7 @@ fun InquiriesScreen(
           }
           if (!employee?.email.isNullOrBlank()) {
             Spacer(modifier = Modifier.height(8.dp))
-            ProfileDetailRow(label = "Work Email", value = employee.email)
+            ProfileDetailRow(label = "Email", value = employee.email)
           }
           Spacer(modifier = Modifier.height(8.dp))
           ProfileDetailRow(
@@ -217,11 +264,43 @@ fun InquiriesScreen(
             )
           }
           Spacer(modifier = Modifier.height(12.dp))
+          Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            InquiryType.entries.forEach { type ->
+              val selected = type == selectedInquiryType
+              Box(
+                modifier =
+                  Modifier.clip(RoundedCornerShape(8.dp))
+                    .background(if (selected) Color(0xFFEBF7F0) else Color.White)
+                    .border(
+                      width = if (selected) 1.5.dp else 1.dp,
+                      color = if (selected) PortalEmerald else PortalFieldBorder,
+                      shape = RoundedCornerShape(8.dp),
+                    )
+                    .clickable { onSelectInquiryType(type) }
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .testTag("inquiry_type_${type.name.lowercase()}"),
+              ) {
+                Text(
+                  text = type.title,
+                  style =
+                    MaterialTheme.typography.labelSmall.copy(
+                      fontSize = 12.sp,
+                      fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    ),
+                  color = if (selected) PortalEmerald else PortalTextSecondary,
+                )
+              }
+            }
+          }
+          Spacer(modifier = Modifier.height(12.dp))
           OutlinedTextField(
             value = verifyInput,
             onValueChange = onVerifyInputChange,
             singleLine = true,
-            placeholder = { Text(stringResource(R.string.verify_cert_hint)) },
+            placeholder = { Text(selectedInquiryType.hint) },
             modifier = Modifier.fillMaxWidth().testTag("verify_cert_input"),
           )
           Spacer(modifier = Modifier.height(12.dp))
@@ -364,7 +443,7 @@ fun InquiriesScreen(
             Spacer(modifier = Modifier.width(12.dp))
             Column {
               Text(
-                text = "HR Support Center · 9200-20-405",
+                text = "Absher Support Center · 9200-20-405",
                 style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.5.sp),
                 color = PortalTextPrimary,
               )

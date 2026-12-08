@@ -481,8 +481,8 @@ fun SuperAdminScreen(
 
         Text(
           text =
-            if (employeeForm.isEditing) "Edit User & Arabic ID Card"
-            else "Add User & Arabic ID Card",
+            if (employeeForm.isEditing) "Edit User & Absher Profile"
+            else "Add User & Absher Profile",
           style =
             MaterialTheme.typography.titleMedium.copy(
               fontSize = 20.sp,
@@ -490,7 +490,9 @@ fun SuperAdminScreen(
             ),
           color = PortalTextPrimary,
         )
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(10.dp))
+        AdminFormSectionHeader(title = "1. Login Credentials & ID Photo")
+        Spacer(modifier = Modifier.height(8.dp))
 
         Row(
           modifier = Modifier.fillMaxWidth(),
@@ -591,7 +593,9 @@ fun SuperAdminScreen(
           },
           modifier = Modifier.fillMaxWidth().testTag("admin_form_password"),
         )
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(14.dp))
+        AdminFormSectionHeader(title = "2. Arabic Resident ID Card (هوية مقيم)")
+        Spacer(modifier = Modifier.height(8.dp))
 
         OutlinedTextField(
           value = employeeForm.fullName,
@@ -729,6 +733,96 @@ fun SuperAdminScreen(
             modifier = Modifier.weight(1f).testTag("admin_form_card_validity"),
           )
         }
+        Spacer(modifier = Modifier.height(14.dp))
+        AdminFormSectionHeader(title = "3. Absher Portal Data (Passports, Traffic & Family)")
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+          OutlinedTextField(
+            value = employeeForm.passportNumber,
+            onValueChange = { value -> onUpdateEmployeeForm { it.copy(passportNumber = value) } },
+            singleLine = true,
+            label = { Text("Passport No (رقم الجواز)") },
+            placeholder = { Text("e.g. AB1234567") },
+            modifier = Modifier.weight(1f).testTag("admin_form_passport"),
+          )
+          OutlinedTextField(
+            value = employeeForm.borderNumber,
+            onValueChange = { value -> onUpdateEmployeeForm { it.copy(borderNumber = value) } },
+            singleLine = true,
+            label = { Text("Border No (رقم الحدود)") },
+            placeholder = { Text("e.g. 3045123456") },
+            modifier = Modifier.weight(1f).testTag("admin_form_border_number"),
+          )
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+
+        OutlinedTextField(
+          value = employeeForm.vehicleDetails,
+          onValueChange = { value -> onUpdateEmployeeForm { it.copy(vehicleDetails = value) } },
+          singleLine = true,
+          label = { Text("Registered Vehicle(s)") },
+          placeholder = { Text("e.g. Toyota Camry · Plate ABC 1234") },
+          modifier = Modifier.fillMaxWidth().testTag("admin_form_vehicle"),
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+          OutlinedTextField(
+            value = employeeForm.trafficViolationsCount,
+            onValueChange = { value ->
+              onUpdateEmployeeForm { it.copy(trafficViolationsCount = value.filter { c -> c.isDigit() }) }
+            },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            label = { Text("Traffic Violations") },
+            modifier = Modifier.weight(1f).testTag("admin_form_violations_count"),
+          )
+          OutlinedTextField(
+            value = employeeForm.trafficViolationsAmountSar,
+            onValueChange = { value ->
+              onUpdateEmployeeForm { it.copy(trafficViolationsAmountSar = value.filter { c -> c.isDigit() }) }
+            },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            label = { Text("Total Fine (SAR)") },
+            modifier = Modifier.weight(1f).testTag("admin_form_violations_sar"),
+          )
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+          OutlinedTextField(
+            value = employeeForm.familyMembersCount,
+            onValueChange = { value ->
+              onUpdateEmployeeForm { it.copy(familyMembersCount = value.filter { c -> c.isDigit() }) }
+            },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            label = { Text("Family Members") },
+            modifier = Modifier.weight(1f).testTag("admin_form_family_count"),
+          )
+          OutlinedTextField(
+            value = employeeForm.domesticWorkersCount,
+            onValueChange = { value ->
+              onUpdateEmployeeForm { it.copy(domesticWorkersCount = value.filter { c -> c.isDigit() }) }
+            },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            label = { Text("Domestic Workers") },
+            modifier = Modifier.weight(1f).testTag("admin_form_workers_count"),
+          )
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+
+        OutlinedTextField(
+          value = employeeForm.absherReportCode,
+          onValueChange = { value -> onUpdateEmployeeForm { it.copy(absherReportCode = value) } },
+          singleLine = true,
+          label = { Text("Absher Report / Hajj Permit Code") },
+          placeholder = { Text("e.g. ABS-REP-2026") },
+          modifier = Modifier.fillMaxWidth().testTag("admin_form_report_code"),
+        )
         Spacer(modifier = Modifier.height(10.dp))
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -775,7 +869,7 @@ fun SuperAdminScreen(
             onValueChange = { value -> onUpdateEmployeeForm { it.copy(email = value) } },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-            label = { Text("Work Email") },
+            label = { Text("Email") },
             modifier = Modifier.weight(1f),
           )
         }
@@ -933,6 +1027,23 @@ fun SuperAdminScreen(
 }
 
 @Composable
+private fun AdminFormSectionHeader(title: String) {
+  Column(modifier = Modifier.fillMaxWidth()) {
+    Text(
+      text = title,
+      style =
+        MaterialTheme.typography.titleMedium.copy(
+          fontSize = 14.sp,
+          fontWeight = FontWeight.Bold,
+        ),
+      color = PortalEmerald,
+    )
+    Spacer(modifier = Modifier.height(4.dp))
+    HorizontalDivider(color = PortalEmerald.copy(alpha = 0.25f))
+  }
+}
+
+@Composable
 private fun AdminStatChip(label: String, value: String, modifier: Modifier = Modifier) {
   Column(
     modifier =
@@ -1041,7 +1152,7 @@ private fun AdminEmployeeCard(
       Spacer(modifier = Modifier.height(10.dp))
 
       Text(
-        text = "Card: ${employee.cardNumber} (Valid: ${employee.cardValidity}) · Leave: ${employee.leaveBalanceDays}d",
+        text = "Card: ${employee.cardNumber} (Exp: ${employee.cardValidity}) · Violations: ${employee.trafficViolationsCount} · Family: ${employee.familyMembersCount} · Workers: ${employee.domesticWorkersCount}",
         style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.5.sp),
         color = PortalTextMuted,
       )

@@ -54,10 +54,18 @@ enum class GeneralServiceId {
 }
 
 enum class HrSectorId {
-  EMPLOYEE_AFFAIRS,
-  VISAS_TRAVEL,
-  ATTENDANCE_LEAVE,
-  PAYROLL_REPORTS,
+  CIVIL_AFFAIRS,
+  PASSPORTS,
+  TRAFFIC,
+  FAMILY_WORKERS,
+  ABSHER_REPORTS,
+}
+
+enum class InquiryType(val title: String, val hint: String) {
+  TRAFFIC_VIOLATIONS("Traffic Violations", "Enter ID / Iqama or Violation number"),
+  IQAMA_VALIDITY("Iqama & ID Validity", "Enter Resident ID / Iqama number"),
+  BORDER_NUMBER("Border Number", "Enter Passport number or Border ref"),
+  REPORT_VERIFY("Absher Report / Hajj", "Enter Absher Report or Permit code"),
 }
 
 data class HrServiceItem(
@@ -109,6 +117,14 @@ data class EmployeeFormState(
   val employerName: String = "شركة حنين سعد الفطيحي للمقاولات العامة",
   val copyNumber: String = "1",
   val photoPath: String = "",
+  val passportNumber: String = "",
+  val borderNumber: String = "",
+  val vehicleDetails: String = "",
+  val trafficViolationsCount: String = "0",
+  val trafficViolationsAmountSar: String = "0",
+  val familyMembersCount: String = "0",
+  val domesticWorkersCount: String = "0",
+  val absherReportCode: String = "",
   val workPermitExpiry: String = "Dec 2027",
   val insuranceClass: String = "Class A · Active",
   val leaveBalanceDays: String = "18",
@@ -149,12 +165,13 @@ data class LoginUiState(
   val selectedServiceId: GeneralServiceId? = null,
   val isViewAllOpen: Boolean = false,
   val serviceSearchQuery: String = "",
-  val expandedSector: HrSectorId = HrSectorId.EMPLOYEE_AFFAIRS,
+  val expandedSector: HrSectorId = HrSectorId.PASSPORTS,
   val activeHrService: HrServiceItem? = null,
   val requestNotes: String = "",
   val isBookAppointmentOpen: Boolean = false,
-  val selectedBookingDept: String = "Employee Relations",
+  val selectedBookingDept: String = "Civil Affairs (الأحوال المدنية)",
   val selectedBookingSlot: String = "Tomorrow · 10:00 AM",
+  val selectedInquiryType: InquiryType = InquiryType.IQAMA_VALIDITY,
   val certificateVerifyInput: String = "",
   val certificateVerifyResult: String? = null,
   val snackbarMessage: String? = null,
@@ -163,80 +180,87 @@ data class LoginUiState(
 val AllHrServicesCatalog: List<HrServiceItem> =
   listOf(
     HrServiceItem(
-      id = "emp_profile",
-      sector = HrSectorId.EMPLOYEE_AFFAIRS,
-      title = "Employee Profile & Dependents",
-      subtitle = "View & update personal records, address, and emergency contacts",
-      badge = "Instant",
-    ),
-    HrServiceItem(
-      id = "emp_card",
-      sector = HrSectorId.EMPLOYEE_AFFAIRS,
-      title = "Digital Employee ID Card",
-      subtitle = "Display verified digital corporate ID and QR access badge",
-    ),
-    HrServiceItem(
-      id = "emp_noc",
-      sector = HrSectorId.EMPLOYEE_AFFAIRS,
-      title = "No Objection Certificate (NOC)",
-      subtitle = "Generate signed HR introduction and NOC letters",
-    ),
-    HrServiceItem(
-      id = "visa_iqama",
-      sector = HrSectorId.VISAS_TRAVEL,
-      title = "Work Permit / Residency Renewal",
-      subtitle = "Track sponsorship status and submit renewal documentation",
-      badge = "Active",
-    ),
-    HrServiceItem(
-      id = "visa_reentry",
-      sector = HrSectorId.VISAS_TRAVEL,
-      title = "Business Travel & Exit/Re-Entry",
-      subtitle = "Request corporate travel authorization and visa issuance",
-    ),
-    HrServiceItem(
-      id = "visa_passport",
-      sector = HrSectorId.VISAS_TRAVEL,
-      title = "Update Passport Information",
-      subtitle = "Sync renewed passport number and expiry with HR records",
-    ),
-    HrServiceItem(
-      id = "att_leave",
-      sector = HrSectorId.ATTENDANCE_LEAVE,
-      title = "Apply for Leave",
-      subtitle = "Submit annual, sick, or emergency leave requests online",
+      id = "civil_id",
+      sector = HrSectorId.CIVIL_AFFAIRS,
+      title = "Renew National / Digital ID",
+      subtitle = "Renew civil identity card and activate digital copy (الأحوال المدنية)",
       badge = "Popular",
     ),
     HrServiceItem(
-      id = "att_logs",
-      sector = HrSectorId.ATTENDANCE_LEAVE,
-      title = "Attendance & Shift Logs",
-      subtitle = "Review daily check-in times, overtime, and remote days",
+      id = "civil_newborn",
+      sector = HrSectorId.CIVIL_AFFAIRS,
+      title = "Register Newborn & Family Card",
+      subtitle = "Register birth certificate and update household family registry",
     ),
     HrServiceItem(
-      id = "att_objection",
-      sector = HrSectorId.ATTENDANCE_LEAVE,
-      title = "Attendance Regularization",
-      subtitle = "Submit justification for missed punch or field assignment",
+      id = "civil_data",
+      sector = HrSectorId.CIVIL_AFFAIRS,
+      title = "My Data & Address Update",
+      subtitle = "Review civil registry records and update national address",
     ),
     HrServiceItem(
-      id = "pay_cert",
-      sector = HrSectorId.PAYROLL_REPORTS,
-      title = "Instant Salary Certificate",
-      subtitle = "Download stamped official salary certificate (HR Reports)",
+      id = "jawazat_iqama",
+      sector = HrSectorId.PASSPORTS,
+      title = "Renew Resident Identity (Iqama)",
+      subtitle = "Renew Iqama validity and update residency card electronically (الجوازات)",
+      badge = "Active",
+    ),
+    HrServiceItem(
+      id = "jawazat_exit",
+      sector = HrSectorId.PASSPORTS,
+      title = "Exit / Re-Entry & Final Exit Visa",
+      subtitle = "Issue, extend, or cancel exit/re-entry travel visas",
+      badge = "Popular",
+    ),
+    HrServiceItem(
+      id = "jawazat_passport",
+      sector = HrSectorId.PASSPORTS,
+      title = "Passport Issuance & Travel Record",
+      subtitle = "Renew passport details and check international travel permissions",
+    ),
+    HrServiceItem(
+      id = "traffic_violations",
+      sector = HrSectorId.TRAFFIC,
+      title = "Traffic Violations & Objections",
+      subtitle = "Check registered traffic fines, payment status, or submit an objection (المرور)",
       badge = "Instant",
     ),
     HrServiceItem(
-      id = "pay_slips",
-      sector = HrSectorId.PAYROLL_REPORTS,
-      title = "Monthly Payslips",
-      subtitle = "View itemized salary breakdown, allowances, and deductions",
+      id = "traffic_istimara",
+      sector = HrSectorId.TRAFFIC,
+      title = "Vehicle Registration (Istimara)",
+      subtitle = "Renew vehicle registration, inspection status, and insurance link",
     ),
     HrServiceItem(
-      id = "pay_auth",
-      sector = HrSectorId.PAYROLL_REPORTS,
-      title = "Delegation & Authorization",
-      subtitle = "Delegate leave approvals or document pickup to a colleague",
+      id = "traffic_license",
+      sector = HrSectorId.TRAFFIC,
+      title = "Driving License & Vehicle Drivers",
+      subtitle = "Renew driving license or add an actual/authorized vehicle user",
+    ),
+    HrServiceItem(
+      id = "family_dependents",
+      sector = HrSectorId.FAMILY_WORKERS,
+      title = "Family Members & Dependents",
+      subtitle = "Manage spouse/children Iqamas, visitor visa extensions & passports",
+    ),
+    HrServiceItem(
+      id = "family_workers",
+      sector = HrSectorId.FAMILY_WORKERS,
+      title = "Domestic Workers Management",
+      subtitle = "Renew domestic worker Iqama, issue travel visas & sponsorship transfer",
+    ),
+    HrServiceItem(
+      id = "absher_report",
+      sector = HrSectorId.ABSHER_REPORTS,
+      title = "Issue Official Absher Report",
+      subtitle = "Generate verified electronic Absher report with reference QR code",
+      badge = "Instant",
+    ),
+    HrServiceItem(
+      id = "absher_tafweed",
+      sector = HrSectorId.ABSHER_REPORTS,
+      title = "Digital Authorization (Tafweed)",
+      subtitle = "Authorize trusted representatives for documents, vehicles & offices",
     ),
   )
 
@@ -533,6 +557,14 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
             employerName = employee.employerName,
             copyNumber = employee.copyNumber,
             photoPath = employee.photoPath,
+            passportNumber = employee.passportNumber,
+            borderNumber = employee.borderNumber,
+            vehicleDetails = employee.vehicleDetails,
+            trafficViolationsCount = employee.trafficViolationsCount.toString(),
+            trafficViolationsAmountSar = employee.trafficViolationsAmountSar.toString(),
+            familyMembersCount = employee.familyMembersCount.toString(),
+            domesticWorkersCount = employee.domesticWorkersCount.toString(),
+            absherReportCode = employee.absherReportCode,
             workPermitExpiry = employee.workPermitExpiry,
             insuranceClass = employee.insuranceClass,
             leaveBalanceDays = employee.leaveBalanceDays.toString(),
@@ -665,6 +697,14 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
           employerName = form.employerName.trim().ifEmpty { "شركة حنين سعد الفطيحي للمقاولات العامة" },
           copyNumber = form.copyNumber.trim().ifEmpty { "1" },
           photoPath = form.photoPath.trim(),
+          passportNumber = form.passportNumber.trim(),
+          borderNumber = form.borderNumber.trim(),
+          vehicleDetails = form.vehicleDetails.trim(),
+          trafficViolationsCount = form.trafficViolationsCount.trim().toIntOrNull()?.coerceAtLeast(0) ?: 0,
+          trafficViolationsAmountSar = form.trafficViolationsAmountSar.trim().toIntOrNull()?.coerceAtLeast(0) ?: 0,
+          familyMembersCount = form.familyMembersCount.trim().toIntOrNull()?.coerceAtLeast(0) ?: 0,
+          domesticWorkersCount = form.domesticWorkersCount.trim().toIntOrNull()?.coerceAtLeast(0) ?: 0,
+          absherReportCode = form.absherReportCode.trim(),
           isActive = form.isActive,
           createdAt = existing?.createdAt ?: System.currentTimeMillis(),
         )
@@ -765,10 +805,11 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     val empId = current.signedInUser ?: return
     val sectorName =
       when (service.sector) {
-        HrSectorId.EMPLOYEE_AFFAIRS -> "Employee Affairs"
-        HrSectorId.VISAS_TRAVEL -> "Visas & Travel"
-        HrSectorId.ATTENDANCE_LEAVE -> "Attendance & Leave"
-        HrSectorId.PAYROLL_REPORTS -> "Payroll & Documents"
+        HrSectorId.CIVIL_AFFAIRS -> "Civil Affairs"
+        HrSectorId.PASSPORTS -> "Passports (Jawazat)"
+        HrSectorId.TRAFFIC -> "Traffic (Moroor)"
+        HrSectorId.FAMILY_WORKERS -> "Family & Workers"
+        HrSectorId.ABSHER_REPORTS -> "Absher Reports"
       }
     val newRecord =
       HrRequestEntity(
@@ -816,11 +857,11 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         id = "APT-${(1000..9999).random()}",
         employeeId = empId,
         department = current.selectedBookingDept,
-        purpose = "${current.selectedBookingDept} Consultation",
+        purpose = "${current.selectedBookingDept} Appointment",
         dateLabel = current.selectedBookingSlot.substringBefore(" · "),
         timeSlot = current.selectedBookingSlot.substringAfter(" · ", "10:00 AM"),
-        branch = "HQ Tower · Floor 2, Service Counter",
-        bookingCode = "HR-APT-${(1000..9999).random()}",
+        branch = "Ministry Service Center · Counter 4",
+        bookingCode = "ABS-APT-${(1000..9999).random()}",
       )
     viewModelScope.launch {
       repository.bookAppointment(newApt)
@@ -840,21 +881,78 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
+  fun onSelectInquiryType(type: InquiryType) {
+    _uiState.update {
+      it.copy(
+        selectedInquiryType = type,
+        certificateVerifyResult = null,
+      )
+    }
+  }
+
   fun onCertificateVerifyInputChange(value: String) {
     _uiState.update { it.copy(certificateVerifyInput = value, certificateVerifyResult = null) }
   }
 
   fun onVerifyCertificate() {
-    val code = _uiState.value.certificateVerifyInput.trim()
+    val state = _uiState.value
+    val code = state.certificateVerifyInput.trim()
     val emp = currentEmployee.value
-    val empLabel = emp?.let { "${it.fullName} (${it.employeeId})" } ?: _uiState.value.signedInUser.orEmpty()
-    val result =
-      if (code.isBlank()) {
-        "Please enter a certificate reference code to verify."
-      } else {
-        "Verified: Certificate $code is valid and issued by Absher for $empLabel."
+    val empLabel = emp?.let { "${it.fullName} (${it.employeeId})" } ?: state.signedInUser.orEmpty()
+
+    if (code.isBlank()) {
+      _uiState.update {
+        it.copy(certificateVerifyResult = "Please enter an ID, violation, or reference number to check.")
       }
-    _uiState.update { it.copy(certificateVerifyResult = result) }
+      return
+    }
+
+    viewModelScope.launch {
+      val matchedEmp = repository.getEmployee(code) ?: emp
+      val result =
+        when (state.selectedInquiryType) {
+          InquiryType.TRAFFIC_VIOLATIONS -> {
+            val target = matchedEmp ?: emp
+            if (target != null) {
+              val vehicleNote =
+                if (target.vehicleDetails.isNotBlank()) " · Vehicle: ${target.vehicleDetails}" else ""
+              "Traffic Inquiry ($code): ${target.trafficViolationsCount} violation(s) · Total Fine: ${target.trafficViolationsAmountSar} SAR$vehicleNote."
+            } else {
+              "Traffic Inquiry ($code): 0 unpaid violations · Driving status clear for $empLabel."
+            }
+          }
+          InquiryType.IQAMA_VALIDITY -> {
+            if (matchedEmp != null && (matchedEmp.employeeId == code || matchedEmp.cardNumber == code)) {
+              "Iqama / ID Valid (${matchedEmp.employeeId}): ${if (matchedEmp.isActive) "Active" else "Inactive"} · Expires ${matchedEmp.cardValidity} · Work Area: ${matchedEmp.workLocation}."
+            } else {
+              "Document ($code) is valid and verified in Absher registry for $empLabel."
+            }
+          }
+          InquiryType.BORDER_NUMBER -> {
+            val target = matchedEmp ?: emp
+            val assignedBorder = target?.borderNumber.orEmpty()
+            val assignedPassport = target?.passportNumber.orEmpty()
+            if (assignedBorder.isNotBlank()) {
+              val passportInfo = if (assignedPassport.isNotBlank()) " · Passport: $assignedPassport" else ""
+              "Border Number Inquiry ($code): Assigned Border #$assignedBorder$passportInfo · Status: Active."
+            } else {
+              "No Border Number assigned yet by Super Admin for $empLabel."
+            }
+          }
+          InquiryType.REPORT_VERIFY -> {
+            val target = matchedEmp ?: emp
+            val assignedReport = target?.absherReportCode.orEmpty()
+            if (assignedReport.isNotBlank() && assignedReport.equals(code, ignoreCase = true)) {
+              "Verified: Official Absher Report / Hajj Permit ($assignedReport) is valid for ${target?.fullName ?: empLabel}."
+            } else if (assignedReport.isNotBlank()) {
+              "Active Absher Report on file: $assignedReport for ${target?.fullName ?: empLabel}."
+            } else {
+              "Verified: Absher Report / Reference ($code) recorded for $empLabel."
+            }
+          }
+        }
+      _uiState.update { it.copy(certificateVerifyResult = result) }
+    }
   }
 
   fun onOpenForgotPassword() {

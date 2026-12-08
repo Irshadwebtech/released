@@ -30,9 +30,10 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Badge
-import androidx.compose.material.icons.outlined.EventAvailable
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.FlightTakeoff
-import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -82,28 +83,34 @@ private data class SectorMeta(
 private val HrSectors =
   listOf(
     SectorMeta(
-      id = HrSectorId.EMPLOYEE_AFFAIRS,
-      title = "Employee Affairs",
-      subtitle = "Profile, digital ID, NOC & official records",
+      id = HrSectorId.CIVIL_AFFAIRS,
+      title = "Civil Affairs (الأحوال المدنية)",
+      subtitle = "National ID, newborn registry & family records",
       icon = Icons.Outlined.Badge,
     ),
     SectorMeta(
-      id = HrSectorId.VISAS_TRAVEL,
-      title = "Visas & Travel",
-      subtitle = "Work permits, exit/re-entry & passport updates",
+      id = HrSectorId.PASSPORTS,
+      title = "Passports - Jawazat (الجوازات)",
+      subtitle = "Iqama renewal, exit/re-entry visas & travel records",
       icon = Icons.Outlined.FlightTakeoff,
     ),
     SectorMeta(
-      id = HrSectorId.ATTENDANCE_LEAVE,
-      title = "Attendance & Leave",
-      subtitle = "Leave requests, shift logs & regularizations",
-      icon = Icons.Outlined.EventAvailable,
+      id = HrSectorId.TRAFFIC,
+      title = "Traffic - Moroor (المرور)",
+      subtitle = "Traffic violations, vehicle Istimara & driving license",
+      icon = Icons.Outlined.DirectionsCar,
     ),
     SectorMeta(
-      id = HrSectorId.PAYROLL_REPORTS,
-      title = "Payroll & Documents",
-      subtitle = "Salary certificates, payslips & authorizations",
-      icon = Icons.Outlined.Payments,
+      id = HrSectorId.FAMILY_WORKERS,
+      title = "Family & Workers (الأسرة والعمالة)",
+      subtitle = "Dependents, domestic worker visas & transfers",
+      icon = Icons.Outlined.Groups,
+    ),
+    SectorMeta(
+      id = HrSectorId.ABSHER_REPORTS,
+      title = "Absher Reports & Authorizations",
+      subtitle = "Official electronic reports & digital Tafweed",
+      icon = Icons.Outlined.Description,
     ),
   )
 

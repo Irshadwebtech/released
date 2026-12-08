@@ -388,6 +388,10 @@ private fun PortalAuthenticatedWorkspace(
                 isViewAllOpen = uiState.isViewAllOpen,
                 onSignOutClick = loginViewModel::onSignOut,
                 onNavigateTab = loginViewModel::onSelectTab,
+                onOpenSector = { sector ->
+                  loginViewModel.onSelectTab(PortalTab.SERVICES)
+                  loginViewModel.onToggleSector(sector)
+                },
                 onServiceClick = loginViewModel::onSelectService,
                 onMostUsedServiceClick = { service ->
                   loginViewModel.onSelectTab(PortalTab.SERVICES)
@@ -432,6 +436,8 @@ private fun PortalAuthenticatedWorkspace(
                 employee = currentEmployee,
                 doNotLogout = uiState.doNotLogout,
                 requests = requests,
+                selectedInquiryType = uiState.selectedInquiryType,
+                onSelectInquiryType = loginViewModel::onSelectInquiryType,
                 verifyInput = uiState.certificateVerifyInput,
                 verifyResult = uiState.certificateVerifyResult,
                 onVerifyInputChange = loginViewModel::onCertificateVerifyInputChange,
