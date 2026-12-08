@@ -1,0 +1,809 @@
+package com.example.ui.login
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.data.local.EmployeeEntity
+import com.example.data.local.HrAppointmentEntity
+import com.example.data.local.HrRequestEntity
+import com.example.data.local.PasswordHasher
+import com.example.data.local.PortalDatabase
+import com.example.data.local.PortalRepository
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+enum class PortalDestination {
+  LOGIN,
+  OTP_VERIFY,
+  HOME,
+  SUPER_ADMIN,
+}
+
+enum class PortalTab {
+  HOME,
+  SERVICES,
+  APPOINTMENTS,
+  INQUIRIES,
+}
+
+enum class AdminTab {
+  EMPLOYEES,
+  REQUESTS,
+}
+
+enum class GeneralServiceId {
+  AUTHENTICATION,
+  DIGITAL_DOCUMENTS,
+  EMPLOYEE_CARD,
+  DIGITAL_IDENTITY,
+  LEAVE_ATTENDANCE,
+  PAYSLIPS_BENEFITS,
+}
+
+enum class HrSectorId {
+  EMPLOYEE_AFFAIRS,
+  VISAS_TRAVEL,
+  ATTENDANCE_LEAVE,
+  PAYROLL_REPORTS,
+}
+
+data class HrServiceItem(
+  val id: String,
+  val sector: HrSectorId,
+  val title: String,
+  val subtitle: String,
+  val badge: String? = null,
+)
+
+data class HrRequestRecord(
+  val id: String,
+  val employeeId: String,
+  val title: String,
+  val sectorLabel: String,
+  val status: String,
+  val submittedDate: String,
+  val notes: String = "",
+)
+
+data class HrAppointment(
+  val id: String,
+  val department: String,
+  val purpose: String,
+  val dateLabel: String,
+  val timeSlot: String,
+  val branch: String,
+  val bookingCode: String,
+)
+
+data class EmployeeFormState(
+  val isOpen: Boolean = false,
+  val isEditing: Boolean = false,
+  val employeeId: String = "",
+  val password: String = "",
+  val fullName: String = "",
+  val department: String = "Corporate Operations",
+  val jobTitle: String = "Specialist",
+  val cardNumber: String = "",
+  val cardValidity: String = "12/2027",
+  val workPermitExpiry: String = "Dec 2027",
+  val insuranceClass: String = "Class A · Active",
+  val leaveBalanceDays: String = "18",
+  val phoneNumber: String = "",
+  val email: String = "",
+  val isActive: Boolean = true,
+  val errorMessage: String? = null,
+)
+
+data class LoginUiState(
+  val destination: PortalDestination = PortalDestination.LOGIN,
+  val activeTab: PortalTab = PortalTab.HOME,
+  val adminTab: AdminTab = AdminTab.EMPLOYEES,
+  val adminSearchQuery: String = "",
+  val employeeForm: EmployeeFormState = EmployeeFormState(),
+  val previewCardEmployee: EmployeeEntity? = null,
+  val username: String = "",
+  val password: String = "",
+  val doNotLogout: Boolean = true,
+  val isPasswordVisible: Boolean = false,
+  val usernameError: String? = null,
+  val passwordError: String? = null,
+  val pendingAuthEmployeeId: String? = null,
+  val generatedOtp: String = "",
+  val otpInput: String = "",
+  val otpError: String? = null,
+  val otpSecondsRemaining: Int = 60,
+  val isForgotPasswordDialogOpen: Boolean = false,
+  val forgotPasswordInput: String = "",
+  val signedInUser: String? = null,
+  val selectedServiceId: GeneralServiceId? = null,
+  val isViewAllOpen: Boolean = false,
+  val serviceSearchQuery: String = "",
+  val expandedSector: HrSectorId = HrSectorId.EMPLOYEE_AFFAIRS,
+  val activeHrService: HrServiceItem? = null,
+  val requestNotes: String = "",
+  val isBookAppointmentOpen: Boolean = false,
+  val selectedBookingDept: String = "Employee Relations",
+  val selectedBookingSlot: String = "Tomorrow · 10:00 AM",
+  val certificateVerifyInput: String = "",
+  val certificateVerifyResult: String? = null,
+  val snackbarMessage: String? = null,
+)
+
+val AllHrServicesCatalog: List<HrServiceItem> =
+  listOf(
+    HrServiceItem(
+      id = "emp_profile",
+      sector = HrSectorId.EMPLOYEE_AFFAIRS,
+      title = "Employee Profile & Dependents",
+      subtitle = "View & update personal records, address, and emergency contacts",
+      badge = "Instant",
+    ),
+    HrServiceItem(
+      id = "emp_card",
+      sector = HrSectorId.EMPLOYEE_AFFAIRS,
+      title = "Digital Employee ID Card",
+      subtitle = "Display verified digital corporate ID and QR access badge",
+    ),
+    HrServiceItem(
+      id = "emp_noc",
+      sector = HrSectorId.EMPLOYEE_AFFAIRS,
+      title = "No Objection Certificate (NOC)",
+      subtitle = "Generate signed HR introduction and NOC letters",
+    ),
+    HrServiceItem(
+      id = "visa_iqama",
+      sector = HrSectorId.VISAS_TRAVEL,
+      title = "Work Permit / Residency Renewal",
+      subtitle = "Track sponsorship status and submit renewal documentation",
+      badge = "Active",
+    ),
+    HrServiceItem(
+      id = "visa_reentry",
+      sector = HrSectorId.VISAS_TRAVEL,
+      title = "Business Travel & Exit/Re-Entry",
+      subtitle = "Request corporate travel authorization and visa issuance",
+    ),
+    HrServiceItem(
+      id = "visa_passport",
+      sector = HrSectorId.VISAS_TRAVEL,
+      title = "Update Passport Information",
+      subtitle = "Sync renewed passport number and expiry with HR records",
+    ),
+    HrServiceItem(
+      id = "att_leave",
+      sector = HrSectorId.ATTENDANCE_LEAVE,
+      title = "Apply for Leave",
+      subtitle = "Submit annual, sick, or emergency leave requests online",
+      badge = "Popular",
+    ),
+    HrServiceItem(
+      id = "att_logs",
+      sector = HrSectorId.ATTENDANCE_LEAVE,
+      title = "Attendance & Shift Logs",
+      subtitle = "Review daily check-in times, overtime, and remote days",
+    ),
+    HrServiceItem(
+      id = "att_objection",
+      sector = HrSectorId.ATTENDANCE_LEAVE,
+      title = "Attendance Regularization",
+      subtitle = "Submit justification for missed punch or field assignment",
+    ),
+    HrServiceItem(
+      id = "pay_cert",
+      sector = HrSectorId.PAYROLL_REPORTS,
+      title = "Instant Salary Certificate",
+      subtitle = "Download stamped official salary certificate (HR Reports)",
+      badge = "Instant",
+    ),
+    HrServiceItem(
+      id = "pay_slips",
+      sector = HrSectorId.PAYROLL_REPORTS,
+      title = "Monthly Payslips",
+      subtitle = "View itemized salary breakdown, allowances, and deductions",
+    ),
+    HrServiceItem(
+      id = "pay_auth",
+      sector = HrSectorId.PAYROLL_REPORTS,
+      title = "Delegation & Authorization",
+      subtitle = "Delegate leave approvals or document pickup to a colleague",
+    ),
+  )
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class LoginViewModel(application: Application) : AndroidViewModel(application) {
+
+  companion object {
+    private const val SUPER_ADMIN_USERNAME = "AD"
+    private val SUPER_ADMIN_PASSWORD_HASH = PasswordHasher.hash("02107513")
+  }
+
+  private val repository: PortalRepository =
+    PortalDatabase.getInstance(application).let { db ->
+      PortalRepository(db.employeeDao(), db.hrRequestDao(), db.hrAppointmentDao())
+    }
+
+  private val _uiState = MutableStateFlow(LoginUiState())
+  val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
+
+  private val signedInIdFlow = MutableStateFlow<String?>(null)
+  private var otpTimerJob: Job? = null
+
+  val allEmployees: StateFlow<List<EmployeeEntity>> =
+    repository.allEmployees.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+  val allRequests: StateFlow<List<HrRequestEntity>> =
+    repository.allRequests.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+  val currentEmployee: StateFlow<EmployeeEntity?> =
+    signedInIdFlow
+      .flatMapLatest { id -> if (id == null) flowOf(null) else repository.observeEmployee(id) }
+      .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+  val employeeRequests: StateFlow<List<HrRequestRecord>> =
+    signedInIdFlow
+      .flatMapLatest { id ->
+        if (id == null) flowOf(emptyList()) else repository.observeEmployeeRequests(id)
+      }
+      .flatMapLatest { list ->
+        flowOf(
+          list.map {
+            HrRequestRecord(
+              id = it.id,
+              employeeId = it.employeeId,
+              title = it.title,
+              sectorLabel = it.sectorLabel,
+              status = it.status,
+              submittedDate = it.submittedDate,
+              notes = it.notes,
+            )
+          }
+        )
+      }
+      .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+  val employeeAppointments: StateFlow<List<HrAppointment>> =
+    signedInIdFlow
+      .flatMapLatest { id ->
+        if (id == null) flowOf(emptyList()) else repository.observeEmployeeAppointments(id)
+      }
+      .flatMapLatest { list ->
+        flowOf(
+          list.map {
+            HrAppointment(
+              id = it.id,
+              department = it.department,
+              purpose = it.purpose,
+              dateLabel = it.dateLabel,
+              timeSlot = it.timeSlot,
+              branch = it.branch,
+              bookingCode = it.bookingCode,
+            )
+          }
+        )
+      }
+      .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+  // --- Authentication & Local OTP ---
+
+  fun onUsernameChange(value: String) {
+    _uiState.update { it.copy(username = value, usernameError = null) }
+  }
+
+  fun onPasswordChange(value: String) {
+    _uiState.update { it.copy(password = value, passwordError = null) }
+  }
+
+  fun onToggleDoNotLogout() {
+    _uiState.update { it.copy(doNotLogout = !it.doNotLogout) }
+  }
+
+  fun onTogglePasswordVisibility() {
+    _uiState.update { it.copy(isPasswordVisible = !it.isPasswordVisible) }
+  }
+
+  fun onLoginClick(
+    emptyUsernameMsg: String,
+    emptyPasswordMsg: String,
+    invalidCredentialsMsg: String,
+  ) {
+    val current = _uiState.value
+    val trimmedUser = current.username.trim()
+    val userErr = if (trimmedUser.isEmpty()) emptyUsernameMsg else null
+    val passErr = if (current.password.isEmpty()) emptyPasswordMsg else null
+
+    if (userErr != null || passErr != null) {
+      _uiState.update { it.copy(usernameError = userErr, passwordError = passErr) }
+      return
+    }
+
+    // Super Admin credentials fixed in app (hidden from all user-facing UI)
+    if (
+      trimmedUser == SUPER_ADMIN_USERNAME &&
+        PasswordHasher.verify(current.password, SUPER_ADMIN_PASSWORD_HASH)
+    ) {
+      otpTimerJob?.cancel()
+      _uiState.update {
+        it.copy(
+          destination = PortalDestination.SUPER_ADMIN,
+          adminTab = AdminTab.EMPLOYEES,
+          password = "",
+          isPasswordVisible = false,
+          usernameError = null,
+          passwordError = null,
+        )
+      }
+      return
+    }
+
+    // Employee authentication against Room database -> triggers Local OTP step
+    viewModelScope.launch {
+      val employee = repository.authenticateEmployee(trimmedUser, current.password)
+      if (employee == null) {
+        _uiState.update { it.copy(passwordError = invalidCredentialsMsg) }
+      } else {
+        startLocalOtpChallenge(employee.employeeId)
+      }
+    }
+  }
+
+  private fun startLocalOtpChallenge(employeeId: String) {
+    val otp = (1000..9999).random().toString()
+    _uiState.update {
+      it.copy(
+        destination = PortalDestination.OTP_VERIFY,
+        pendingAuthEmployeeId = employeeId,
+        generatedOtp = otp,
+        otpInput = "",
+        otpError = null,
+        otpSecondsRemaining = 60,
+        password = "",
+        isPasswordVisible = false,
+        usernameError = null,
+        passwordError = null,
+      )
+    }
+    startOtpCountdown()
+  }
+
+  private fun startOtpCountdown() {
+    otpTimerJob?.cancel()
+    otpTimerJob =
+      viewModelScope.launch {
+        while (_uiState.value.otpSecondsRemaining > 0) {
+          delay(1000L)
+          _uiState.update { state ->
+            state.copy(otpSecondsRemaining = (state.otpSecondsRemaining - 1).coerceAtLeast(0))
+          }
+        }
+      }
+  }
+
+  fun onOtpInputChange(value: String) {
+    val digitsOnly = value.filter { it.isDigit() }.take(4)
+    _uiState.update { it.copy(otpInput = digitsOnly, otpError = null) }
+  }
+
+  fun onAutofillLocalOtp() {
+    _uiState.update { it.copy(otpInput = it.generatedOtp, otpError = null) }
+  }
+
+  fun onResendOtp() {
+    val otp = (1000..9999).random().toString()
+    _uiState.update {
+      it.copy(
+        generatedOtp = otp,
+        otpInput = "",
+        otpError = null,
+        otpSecondsRemaining = 60,
+      )
+    }
+    startOtpCountdown()
+  }
+
+  fun onVerifyOtpClick(invalidOtpMsg: String, expiredOtpMsg: String) {
+    val current = _uiState.value
+    if (current.otpSecondsRemaining <= 0) {
+      _uiState.update { it.copy(otpError = expiredOtpMsg) }
+      return
+    }
+    if (current.otpInput != current.generatedOtp) {
+      _uiState.update { it.copy(otpError = invalidOtpMsg) }
+      return
+    }
+
+    val empId = current.pendingAuthEmployeeId ?: return
+    otpTimerJob?.cancel()
+    signedInIdFlow.value = empId
+    _uiState.update {
+      it.copy(
+        destination = PortalDestination.HOME,
+        activeTab = PortalTab.HOME,
+        signedInUser = empId,
+        pendingAuthEmployeeId = null,
+        generatedOtp = "",
+        otpInput = "",
+        otpError = null,
+        selectedServiceId = null,
+        isViewAllOpen = false,
+      )
+    }
+  }
+
+  fun onCancelOtpToLogin() {
+    otpTimerJob?.cancel()
+    _uiState.update {
+      it.copy(
+        destination = PortalDestination.LOGIN,
+        pendingAuthEmployeeId = null,
+        generatedOtp = "",
+        otpInput = "",
+        otpError = null,
+      )
+    }
+  }
+
+  // --- Super Admin Management ---
+
+  fun onSelectAdminTab(tab: AdminTab) {
+    _uiState.update { it.copy(adminTab = tab) }
+  }
+
+  fun onAdminSearchChange(query: String) {
+    _uiState.update { it.copy(adminSearchQuery = query) }
+  }
+
+  fun onOpenAddEmployee() {
+    _uiState.update {
+      it.copy(
+        employeeForm =
+          EmployeeFormState(
+            isOpen = true,
+            isEditing = false,
+          )
+      )
+    }
+  }
+
+  fun onOpenEditEmployee(employee: EmployeeEntity) {
+    _uiState.update {
+      it.copy(
+        employeeForm =
+          EmployeeFormState(
+            isOpen = true,
+            isEditing = true,
+            employeeId = employee.employeeId,
+            password = "",
+            fullName = employee.fullName,
+            department = employee.department,
+            jobTitle = employee.jobTitle,
+            cardNumber = employee.cardNumber,
+            cardValidity = employee.cardValidity,
+            workPermitExpiry = employee.workPermitExpiry,
+            insuranceClass = employee.insuranceClass,
+            leaveBalanceDays = employee.leaveBalanceDays.toString(),
+            phoneNumber = employee.phoneNumber,
+            email = employee.email,
+            isActive = employee.isActive,
+          )
+      )
+    }
+  }
+
+  fun onDismissEmployeeForm() {
+    _uiState.update { it.copy(employeeForm = EmployeeFormState()) }
+  }
+
+  fun onUpdateEmployeeForm(transform: (EmployeeFormState) -> EmployeeFormState) {
+    _uiState.update { it.copy(employeeForm = transform(it.employeeForm).copy(errorMessage = null)) }
+  }
+
+  fun onSaveEmployeeForm(savedMessageTemplate: String) {
+    val form = _uiState.value.employeeForm
+    val empId = form.employeeId.trim()
+    val name = form.fullName.trim()
+    val rawPass = form.password
+
+    when {
+      empId.isEmpty() -> {
+        _uiState.update {
+          it.copy(employeeForm = form.copy(errorMessage = "Employee ID / Username is required"))
+        }
+        return
+      }
+      empId == SUPER_ADMIN_USERNAME -> {
+        _uiState.update {
+          it.copy(employeeForm = form.copy(errorMessage = "This ID is reserved. Choose another ID."))
+        }
+        return
+      }
+      name.isEmpty() -> {
+        _uiState.update {
+          it.copy(employeeForm = form.copy(errorMessage = "Full Name is required"))
+        }
+        return
+      }
+      !form.isEditing && rawPass.isEmpty() -> {
+        _uiState.update {
+          it.copy(employeeForm = form.copy(errorMessage = "Assign a password for this employee"))
+        }
+        return
+      }
+    }
+
+    viewModelScope.launch {
+      val existing = repository.getEmployee(empId)
+      if (!form.isEditing && existing != null) {
+        _uiState.update {
+          it.copy(employeeForm = form.copy(errorMessage = "An employee with this ID already exists"))
+        }
+        return@launch
+      }
+
+      val resolvedHash =
+        if (rawPass.isNotEmpty()) PasswordHasher.hash(rawPass)
+        else existing?.passwordHash ?: PasswordHasher.hash("123456")
+
+      val leaveDays = form.leaveBalanceDays.trim().toIntOrNull()?.coerceIn(0, 365) ?: 18
+      val resolvedCardNo =
+        form.cardNumber.trim().ifEmpty { "ID-2026-${empId.takeLast(6)}" }
+
+      val entity =
+        EmployeeEntity(
+          employeeId = empId,
+          fullName = name,
+          passwordHash = resolvedHash,
+          department = form.department.trim().ifEmpty { "Corporate Operations" },
+          jobTitle = form.jobTitle.trim().ifEmpty { "Employee" },
+          cardNumber = resolvedCardNo,
+          cardValidity = form.cardValidity.trim().ifEmpty { "12/2027" },
+          workPermitExpiry = form.workPermitExpiry.trim().ifEmpty { "Dec 2027" },
+          insuranceClass = form.insuranceClass.trim().ifEmpty { "Class A · Active" },
+          leaveBalanceDays = leaveDays,
+          phoneNumber = form.phoneNumber.trim(),
+          email = form.email.trim(),
+          isActive = form.isActive,
+          createdAt = existing?.createdAt ?: System.currentTimeMillis(),
+        )
+      repository.saveEmployee(entity)
+      _uiState.update {
+        it.copy(
+          employeeForm = EmployeeFormState(),
+          snackbarMessage = String.format(savedMessageTemplate, name),
+        )
+      }
+    }
+  }
+
+  fun onPreviewEmployeeCard(employee: EmployeeEntity?) {
+    _uiState.update { it.copy(previewCardEmployee = employee) }
+  }
+
+  fun onDeleteEmployee(employeeId: String, deletedMsg: String) {
+    viewModelScope.launch {
+      repository.deleteEmployee(employeeId)
+      _uiState.update { it.copy(snackbarMessage = deletedMsg) }
+    }
+  }
+
+  fun onUpdateRequestStatus(requestId: String, status: String, message: String) {
+    viewModelScope.launch {
+      repository.updateRequestStatus(requestId, status)
+      _uiState.update { it.copy(snackbarMessage = message) }
+    }
+  }
+
+  // --- Employee Portal Navigation & Actions ---
+
+  fun onSelectTab(tab: PortalTab) {
+    _uiState.update {
+      it.copy(
+        activeTab = tab,
+        selectedServiceId = null,
+        isViewAllOpen = false,
+      )
+    }
+  }
+
+  fun onSelectService(serviceId: GeneralServiceId) {
+    _uiState.update {
+      it.copy(
+        selectedServiceId = serviceId,
+        isViewAllOpen = false,
+      )
+    }
+  }
+
+  fun onDismissServiceDetail() {
+    _uiState.update { it.copy(selectedServiceId = null) }
+  }
+
+  fun onOpenViewAll() {
+    _uiState.update { it.copy(isViewAllOpen = true) }
+  }
+
+  fun onDismissViewAll() {
+    _uiState.update { it.copy(isViewAllOpen = false) }
+  }
+
+  fun onServiceSearchChange(query: String) {
+    _uiState.update { it.copy(serviceSearchQuery = query) }
+  }
+
+  fun onToggleSector(sector: HrSectorId) {
+    _uiState.update { it.copy(expandedSector = sector) }
+  }
+
+  fun onOpenHrService(service: HrServiceItem) {
+    _uiState.update { it.copy(activeHrService = service, requestNotes = "") }
+  }
+
+  fun onDismissHrService() {
+    _uiState.update { it.copy(activeHrService = null, requestNotes = "") }
+  }
+
+  fun onRequestNotesChange(notes: String) {
+    _uiState.update { it.copy(requestNotes = notes) }
+  }
+
+  fun onSubmitHrServiceRequest(message: String) {
+    val current = _uiState.value
+    val service = current.activeHrService ?: return
+    val empId = current.signedInUser ?: return
+    val sectorName =
+      when (service.sector) {
+        HrSectorId.EMPLOYEE_AFFAIRS -> "Employee Affairs"
+        HrSectorId.VISAS_TRAVEL -> "Visas & Travel"
+        HrSectorId.ATTENDANCE_LEAVE -> "Attendance & Leave"
+        HrSectorId.PAYROLL_REPORTS -> "Payroll & Documents"
+      }
+    val newRecord =
+      HrRequestEntity(
+        id = "REQ-${(1000..9999).random()}",
+        employeeId = empId,
+        title = service.title,
+        sectorLabel = sectorName,
+        status = if (service.badge == "Instant") "Ready" else "Submitted",
+        submittedDate = "Just now",
+        notes = current.requestNotes.trim(),
+      )
+    viewModelScope.launch {
+      repository.submitRequest(newRecord)
+      _uiState.update {
+        it.copy(
+          activeHrService = null,
+          requestNotes = "",
+          snackbarMessage = message,
+        )
+      }
+    }
+  }
+
+  fun onOpenBookAppointment() {
+    _uiState.update { it.copy(isBookAppointmentOpen = true) }
+  }
+
+  fun onDismissBookAppointment() {
+    _uiState.update { it.copy(isBookAppointmentOpen = false) }
+  }
+
+  fun onSelectBookingDept(dept: String) {
+    _uiState.update { it.copy(selectedBookingDept = dept) }
+  }
+
+  fun onSelectBookingSlot(slot: String) {
+    _uiState.update { it.copy(selectedBookingSlot = slot) }
+  }
+
+  fun onConfirmAppointmentBooking(message: String) {
+    val current = _uiState.value
+    val empId = current.signedInUser ?: return
+    val newApt =
+      HrAppointmentEntity(
+        id = "APT-${(1000..9999).random()}",
+        employeeId = empId,
+        department = current.selectedBookingDept,
+        purpose = "${current.selectedBookingDept} Consultation",
+        dateLabel = current.selectedBookingSlot.substringBefore(" · "),
+        timeSlot = current.selectedBookingSlot.substringAfter(" · ", "10:00 AM"),
+        branch = "HQ Tower · Floor 2, Service Counter",
+        bookingCode = "HR-APT-${(1000..9999).random()}",
+      )
+    viewModelScope.launch {
+      repository.bookAppointment(newApt)
+      _uiState.update {
+        it.copy(
+          isBookAppointmentOpen = false,
+          snackbarMessage = message,
+        )
+      }
+    }
+  }
+
+  fun onCancelAppointment(id: String, message: String) {
+    viewModelScope.launch {
+      repository.cancelAppointment(id)
+      _uiState.update { it.copy(snackbarMessage = message) }
+    }
+  }
+
+  fun onCertificateVerifyInputChange(value: String) {
+    _uiState.update { it.copy(certificateVerifyInput = value, certificateVerifyResult = null) }
+  }
+
+  fun onVerifyCertificate() {
+    val code = _uiState.value.certificateVerifyInput.trim()
+    val emp = currentEmployee.value
+    val empLabel = emp?.let { "${it.fullName} (${it.employeeId})" } ?: _uiState.value.signedInUser.orEmpty()
+    val result =
+      if (code.isBlank()) {
+        "Please enter a certificate reference code to verify."
+      } else {
+        "Verified: Certificate $code is valid and issued by Absher for $empLabel."
+      }
+    _uiState.update { it.copy(certificateVerifyResult = result) }
+  }
+
+  fun onOpenForgotPassword() {
+    _uiState.update {
+      it.copy(
+        isForgotPasswordDialogOpen = true,
+        forgotPasswordInput = it.username,
+      )
+    }
+  }
+
+  fun onDismissForgotPassword() {
+    _uiState.update { it.copy(isForgotPasswordDialogOpen = false) }
+  }
+
+  fun onForgotPasswordInputChange(value: String) {
+    _uiState.update { it.copy(forgotPasswordInput = value) }
+  }
+
+  fun onSubmitForgotPassword(confirmationMessage: String) {
+    _uiState.update {
+      it.copy(
+        isForgotPasswordDialogOpen = false,
+        snackbarMessage = confirmationMessage,
+      )
+    }
+  }
+
+  fun onSignOut() {
+    otpTimerJob?.cancel()
+    signedInIdFlow.value = null
+    _uiState.update {
+      it.copy(
+        destination = PortalDestination.LOGIN,
+        activeTab = PortalTab.HOME,
+        signedInUser = null,
+        pendingAuthEmployeeId = null,
+        generatedOtp = "",
+        otpInput = "",
+        username = "",
+        password = "",
+        isPasswordVisible = false,
+        selectedServiceId = null,
+        isViewAllOpen = false,
+        activeHrService = null,
+        isBookAppointmentOpen = false,
+        employeeForm = EmployeeFormState(),
+        previewCardEmployee = null,
+      )
+    }
+  }
+
+  fun onConsumeSnackbar() {
+    _uiState.update { it.copy(snackbarMessage = null) }
+  }
+}

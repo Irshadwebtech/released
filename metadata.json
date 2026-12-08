@@ -1,0 +1,6 @@
+{
+  "name": "Absher",
+  "description": "Absher employee self-service Android application.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

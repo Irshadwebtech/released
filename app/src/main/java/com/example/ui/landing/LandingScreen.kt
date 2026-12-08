@@ -1,0 +1,1084 @@
+package com.example.ui.landing
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.VerifiedUser
+import androidx.compose.material.icons.outlined.BeachAccess
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.EventAvailable
+import androidx.compose.material.icons.outlined.Fingerprint
+import androidx.compose.material.icons.outlined.FlightTakeoff
+import androidx.compose.material.icons.outlined.ReceiptLong
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.R
+import com.example.data.local.EmployeeEntity
+import com.example.ui.login.AllHrServicesCatalog
+import com.example.ui.login.GeneralServiceId
+import com.example.ui.login.HrPortalBrandLogo
+import com.example.ui.login.HrServiceItem
+import com.example.ui.login.PortalTab
+import com.example.ui.theme.HRPortalTheme
+import com.example.ui.theme.PortalEmerald
+import com.example.ui.theme.PortalEmeraldBrand
+import com.example.ui.theme.PortalEmeraldPressed
+import com.example.ui.theme.PortalLandingBackground
+import com.example.ui.theme.PortalTextMuted
+import com.example.ui.theme.PortalTextPrimary
+import com.example.ui.theme.PortalTextSecondary
+import kotlin.math.cos
+import kotlin.math.sin
+
+data class GeneralServiceUi(
+  val id: GeneralServiceId,
+  @StringRes val titleRes: Int,
+  @StringRes val descriptionRes: Int,
+)
+
+private val PrimaryGeneralServices =
+  listOf(
+    GeneralServiceUi(
+      id = GeneralServiceId.AUTHENTICATION,
+      titleRes = R.string.service_auth_title,
+      descriptionRes = R.string.service_auth_desc,
+    ),
+    GeneralServiceUi(
+      id = GeneralServiceId.DIGITAL_DOCUMENTS,
+      titleRes = R.string.service_docs_title,
+      descriptionRes = R.string.service_docs_desc,
+    ),
+    GeneralServiceUi(
+      id = GeneralServiceId.EMPLOYEE_CARD,
+      titleRes = R.string.service_card_title,
+      descriptionRes = R.string.service_card_desc,
+    ),
+    GeneralServiceUi(
+      id = GeneralServiceId.DIGITAL_IDENTITY,
+      titleRes = R.string.service_identity_title,
+      descriptionRes = R.string.service_identity_desc,
+    ),
+  )
+
+private val ExtendedGeneralServices =
+  PrimaryGeneralServices +
+    listOf(
+      GeneralServiceUi(
+        id = GeneralServiceId.LEAVE_ATTENDANCE,
+        titleRes = R.string.service_leave_title,
+        descriptionRes = R.string.service_leave_desc,
+      ),
+      GeneralServiceUi(
+        id = GeneralServiceId.PAYSLIPS_BENEFITS,
+        titleRes = R.string.service_payroll_title,
+        descriptionRes = R.string.service_payroll_desc,
+      ),
+    )
+
+private val MostUsedServiceIds = listOf("att_leave", "pay_cert", "pay_slips", "visa_iqama")
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LandingScreen(
+  employeeId: String,
+  employee: EmployeeEntity?,
+  requestsCount: Int,
+  appointmentsCount: Int,
+  selectedServiceId: GeneralServiceId?,
+  isViewAllOpen: Boolean,
+  onSignOutClick: () -> Unit,
+  onNavigateTab: (PortalTab) -> Unit,
+  onServiceClick: (GeneralServiceId) -> Unit,
+  onMostUsedServiceClick: (HrServiceItem) -> Unit,
+  onDismissServiceDetail: () -> Unit,
+  onViewAllClick: () -> Unit,
+  onDismissViewAll: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val scrollState = rememberScrollState()
+  val displayIdentity = employee?.let { "${it.fullName} (${it.employeeId})" } ?: employeeId
+  val leaveDays = employee?.leaveBalanceDays ?: 18
+  val mostUsedServices =
+    AllHrServicesCatalog.filter { it.id in MostUsedServiceIds }
+
+  Box(
+    modifier = modifier.fillMaxSize().background(PortalLandingBackground),
+    contentAlignment = Alignment.TopCenter,
+  ) {
+    Column(
+      modifier =
+        Modifier.widthIn(max = 640.dp)
+          .fillMaxSize()
+          .verticalScroll(scrollState),
+      horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+      // Top white hero card with rounded bottom corners and subtle shadow
+      val heroShape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+      Column(
+        modifier =
+          Modifier.fillMaxWidth()
+            .shadow(
+              elevation = 5.dp,
+              shape = heroShape,
+              ambientColor = Color.Black.copy(alpha = 0.08f),
+              spotColor = Color.Black.copy(alpha = 0.08f),
+            )
+            .clip(heroShape)
+            .background(Color.White)
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .padding(horizontal = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+      ) {
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Box(modifier = Modifier.fillMaxWidth()) {
+          HrPortalBrandLogo(modifier = Modifier.align(Alignment.Center))
+          IconButton(
+            onClick = onSignOutClick,
+            modifier =
+              Modifier.align(Alignment.TopEnd)
+                .minimumInteractiveComponentSize()
+                .testTag("home_sign_out_button"),
+          ) {
+            Icon(
+              imageVector = Icons.AutoMirrored.Filled.Logout,
+              contentDescription = stringResource(R.string.cd_sign_out),
+              tint = PortalEmerald,
+              modifier = Modifier.size(22.dp),
+            )
+          }
+        }
+
+        Spacer(modifier = Modifier.height(22.dp))
+
+        Text(
+          text = stringResource(R.string.landing_hero_subtitle),
+          style =
+            MaterialTheme.typography.headlineMedium.copy(
+              fontSize = 23.sp,
+              lineHeight = 30.sp,
+              fontWeight = FontWeight.Bold,
+              letterSpacing = (-0.1).sp,
+            ),
+          color = PortalTextPrimary,
+          textAlign = TextAlign.Center,
+        )
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // Post-login active employee session pill (no repeat LOGIN button)
+        Row(
+          modifier =
+            Modifier.fillMaxWidth()
+              .clip(RoundedCornerShape(12.dp))
+              .background(Color(0xFFEBF7F0))
+              .border(
+                width = 1.dp,
+                color = PortalEmerald.copy(alpha = 0.25f),
+                shape = RoundedCornerShape(12.dp),
+              )
+              .padding(horizontal = 16.dp, vertical = 13.dp)
+              .testTag("signed_in_status_banner"),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+          Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Icon(
+              imageVector = Icons.Filled.VerifiedUser,
+              contentDescription = null,
+              tint = PortalEmerald,
+              modifier = Modifier.size(20.dp),
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+              text = stringResource(R.string.home_signed_in_badge, displayIdentity),
+              style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.5.sp),
+              color = PortalTextPrimary,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
+          Spacer(modifier = Modifier.width(10.dp))
+          Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+              modifier = Modifier.size(8.dp).clip(CircleShape).background(PortalEmeraldBrand)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+              text = stringResource(R.string.home_status_active),
+              style =
+                MaterialTheme.typography.labelSmall.copy(
+                  fontSize = 12.5.sp,
+                  fontWeight = FontWeight.SemiBold,
+                ),
+              color = PortalEmerald,
+            )
+          }
+        }
+
+        Spacer(modifier = Modifier.height(22.dp))
+      }
+
+      Spacer(modifier = Modifier.height(18.dp))
+
+      // Absher-mirrored "My Dashboard" quick summary widgets
+      Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+      ) {
+        DashboardSummaryCard(
+          label = stringResource(R.string.metric_leave_balance),
+          value = stringResource(R.string.metric_leave_value, leaveDays),
+          onClick = { onNavigateTab(PortalTab.SERVICES) },
+          modifier = Modifier.weight(1f).testTag("metric_leave_card"),
+        )
+        DashboardSummaryCard(
+          label = stringResource(R.string.metric_pending_requests),
+          value = requestsCount.toString(),
+          onClick = { onNavigateTab(PortalTab.INQUIRIES) },
+          modifier = Modifier.weight(1f).testTag("metric_requests_card"),
+        )
+        DashboardSummaryCard(
+          label = stringResource(R.string.metric_appointments),
+          value = appointmentsCount.toString(),
+          onClick = { onNavigateTab(PortalTab.APPOINTMENTS) },
+          modifier = Modifier.weight(1f).testTag("metric_appointments_card"),
+        )
+      }
+
+      Spacer(modifier = Modifier.height(18.dp))
+
+      // Section header row: "General Services" + "View All"
+      Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          text = stringResource(R.string.section_general_services),
+          style =
+            MaterialTheme.typography.titleMedium.copy(
+              fontSize = 19.sp,
+              fontWeight = FontWeight.Bold,
+            ),
+          color = PortalTextPrimary,
+        )
+
+        TextButton(
+          onClick = onViewAllClick,
+          contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+          modifier =
+            Modifier.minimumInteractiveComponentSize().testTag("view_all_services_button"),
+        ) {
+          Text(
+            text = stringResource(R.string.action_view_all),
+            style =
+              MaterialTheme.typography.titleMedium.copy(
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+              ),
+            color = PortalEmerald,
+          )
+        }
+      }
+
+      Spacer(modifier = Modifier.height(8.dp))
+
+      // 2x2 Grid of General Service cards matching reference proportions
+      Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+      ) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+          GeneralServiceCard(
+            item = PrimaryGeneralServices[0],
+            onClick = { onServiceClick(PrimaryGeneralServices[0].id) },
+            modifier = Modifier.weight(1f),
+          )
+          GeneralServiceCard(
+            item = PrimaryGeneralServices[1],
+            onClick = { onServiceClick(PrimaryGeneralServices[1].id) },
+            modifier = Modifier.weight(1f),
+          )
+        }
+
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+          GeneralServiceCard(
+            item = PrimaryGeneralServices[2],
+            onClick = { onServiceClick(PrimaryGeneralServices[2].id) },
+            modifier = Modifier.weight(1f),
+          )
+          GeneralServiceCard(
+            item = PrimaryGeneralServices[3],
+            onClick = { onServiceClick(PrimaryGeneralServices[3].id) },
+            modifier = Modifier.weight(1f),
+          )
+        }
+      }
+
+      Spacer(modifier = Modifier.height(22.dp))
+
+      // Absher-mirrored "Most Used Services" section
+      Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          text = stringResource(R.string.section_most_used),
+          style =
+            MaterialTheme.typography.titleMedium.copy(
+              fontSize = 19.sp,
+              fontWeight = FontWeight.Bold,
+            ),
+          color = PortalTextPrimary,
+        )
+        TextButton(
+          onClick = { onNavigateTab(PortalTab.SERVICES) },
+          contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+          modifier = Modifier.minimumInteractiveComponentSize(),
+        ) {
+          Text(
+            text = stringResource(R.string.nav_services),
+            style =
+              MaterialTheme.typography.titleMedium.copy(
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+              ),
+            color = PortalEmerald,
+          )
+        }
+      }
+
+      Spacer(modifier = Modifier.height(8.dp))
+
+      Surface(
+        modifier =
+          Modifier.fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .shadow(
+              elevation = 2.dp,
+              shape = RoundedCornerShape(14.dp),
+              ambientColor = Color.Black.copy(alpha = 0.05f),
+              spotColor = Color.Black.copy(alpha = 0.05f),
+            ),
+        shape = RoundedCornerShape(14.dp),
+        color = Color.White,
+      ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+          mostUsedServices.forEachIndexed { index, service ->
+            Row(
+              modifier =
+                Modifier.fillMaxWidth()
+                  .clickable { onMostUsedServiceClick(service) }
+                  .padding(horizontal = 16.dp, vertical = 14.dp)
+                  .testTag("most_used_${service.id}"),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Icon(
+                imageVector = mostUsedIconFor(service.id),
+                contentDescription = null,
+                tint = PortalEmerald,
+                modifier = Modifier.size(22.dp),
+              )
+              Spacer(modifier = Modifier.width(14.dp))
+              Column(modifier = Modifier.weight(1f)) {
+                Text(
+                  text = service.title,
+                  style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
+                  color = PortalTextPrimary,
+                )
+                Text(
+                  text = service.subtitle,
+                  style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.5.sp),
+                  color = PortalTextSecondary,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
+                )
+              }
+              Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = PortalTextMuted,
+                modifier = Modifier.size(20.dp),
+              )
+            }
+            if (index < mostUsedServices.lastIndex) {
+              HorizontalDivider(color = Color(0xFFF0F2F1))
+            }
+          }
+        }
+      }
+
+      Spacer(modifier = Modifier.height(20.dp))
+
+      // Subtle enterprise footer matching the bottom badge layout of the reference
+      Row(
+        modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+      ) {
+        FooterStarburstMark(modifier = Modifier.size(20.dp))
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+          text = stringResource(R.string.footer_powered_by),
+          style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp, lineHeight = 16.sp),
+          color = PortalTextMuted,
+          textAlign = TextAlign.Center,
+        )
+      }
+
+      Spacer(modifier = Modifier.height(12.dp))
+    }
+  }
+
+  // Service detail bottom sheet (authenticated employee view — includes Digital ID Card preview)
+  val activeService =
+    selectedServiceId?.let { id -> ExtendedGeneralServices.firstOrNull { it.id == id } }
+  if (activeService != null) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+      onDismissRequest = onDismissServiceDetail,
+      sheetState = sheetState,
+      containerColor = Color.White,
+    ) {
+      Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+      ) {
+        if (activeService.id == GeneralServiceId.EMPLOYEE_CARD) {
+          DigitalEmployeeCardPreview(
+            employeeId = employee?.employeeId ?: employeeId,
+            fullName = employee?.fullName ?: employeeId,
+            department = employee?.department ?: "Corporate Operations",
+            jobTitle = employee?.jobTitle ?: "Employee",
+            cardNumber = employee?.cardNumber ?: "ID-2026-$employeeId",
+            validThru = employee?.cardValidity ?: "12/2027",
+            isActive = employee?.isActive ?: true,
+          )
+          Spacer(modifier = Modifier.height(18.dp))
+        } else {
+          GeneralServiceIcon(serviceId = activeService.id, modifier = Modifier.size(48.dp))
+          Spacer(modifier = Modifier.height(14.dp))
+        }
+        Text(
+          text = stringResource(activeService.titleRes).replace("\n", " "),
+          style =
+            MaterialTheme.typography.titleMedium.copy(
+              fontSize = 20.sp,
+              fontWeight = FontWeight.Bold,
+            ),
+          color = PortalTextPrimary,
+          textAlign = TextAlign.Center,
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+          text = stringResource(R.string.home_signed_in_badge, employeeId),
+          style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+          color = PortalEmerald,
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+          text = stringResource(activeService.descriptionRes),
+          style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.5.sp, lineHeight = 21.sp),
+          color = PortalTextSecondary,
+          textAlign = TextAlign.Center,
+        )
+        Spacer(modifier = Modifier.height(24.dp))
+        Button(
+          onClick = onDismissServiceDetail,
+          shape = RoundedCornerShape(12.dp),
+          colors = ButtonDefaults.buttonColors(containerColor = PortalEmerald),
+          modifier = Modifier.fillMaxWidth().height(50.dp).testTag("sheet_done_button"),
+        ) {
+          Text(
+            text = stringResource(R.string.action_done),
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp),
+          )
+        }
+        Spacer(modifier = Modifier.height(20.dp))
+      }
+    }
+  }
+
+  // "View All" directory bottom sheet
+  if (isViewAllOpen) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+      onDismissRequest = onDismissViewAll,
+      sheetState = sheetState,
+      containerColor = Color.White,
+    ) {
+      Column(
+        modifier =
+          Modifier.fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 8.dp)
+      ) {
+        Text(
+          text = stringResource(R.string.all_services_sheet_title),
+          style =
+            MaterialTheme.typography.titleMedium.copy(
+              fontSize = 20.sp,
+              fontWeight = FontWeight.Bold,
+            ),
+          color = PortalTextPrimary,
+          modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        ExtendedGeneralServices.forEachIndexed { index, service ->
+          Row(
+            modifier =
+              Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .clickable { onServiceClick(service.id) }
+                .padding(horizontal = 8.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            GeneralServiceIcon(serviceId = service.id, modifier = Modifier.size(34.dp))
+            Spacer(modifier = Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+              Text(
+                text = stringResource(service.titleRes).replace("\n", " "),
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.5.sp),
+                color = PortalTextPrimary,
+              )
+              Spacer(modifier = Modifier.height(2.dp))
+              Text(
+                text = stringResource(service.descriptionRes),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                color = PortalTextSecondary,
+              )
+            }
+          }
+          if (index < ExtendedGeneralServices.lastIndex) {
+            HorizontalDivider(color = Color(0xFFECEFEF))
+          }
+        }
+        Spacer(modifier = Modifier.height(20.dp))
+      }
+    }
+  }
+}
+
+@Composable
+private fun DashboardSummaryCard(
+  label: String,
+  value: String,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val shape = RoundedCornerShape(12.dp)
+  Surface(
+    modifier =
+      modifier
+        .shadow(
+          elevation = 2.dp,
+          shape = shape,
+          ambientColor = Color.Black.copy(alpha = 0.05f),
+          spotColor = Color.Black.copy(alpha = 0.05f),
+        )
+        .clip(shape)
+        .clickable(onClick = onClick),
+    shape = shape,
+    color = Color.White,
+  ) {
+    Column(
+      modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
+      horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+      Text(
+        text = value,
+        style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold),
+        color = PortalEmerald,
+        maxLines = 1,
+      )
+      Spacer(modifier = Modifier.height(2.dp))
+      Text(
+        text = label,
+        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp),
+        color = PortalTextSecondary,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.Center,
+      )
+    }
+  }
+}
+
+@Composable
+fun DigitalEmployeeCardPreview(
+  employeeId: String,
+  fullName: String,
+  department: String,
+  jobTitle: String,
+  cardNumber: String,
+  validThru: String,
+  isActive: Boolean = true,
+) {
+  val qrDescription = stringResource(R.string.cd_qr_code)
+  Box(
+    modifier =
+      Modifier.fillMaxWidth()
+        .clip(RoundedCornerShape(16.dp))
+        .background(
+          Brush.linearGradient(listOf(PortalEmeraldPressed, PortalEmerald, PortalEmeraldBrand))
+        )
+        .padding(18.dp)
+  ) {
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+      Column(modifier = Modifier.weight(1f)) {
+        Text(
+          text = "ABSHER · $cardNumber",
+          style =
+            MaterialTheme.typography.labelSmall.copy(
+              fontSize = 11.sp,
+              letterSpacing = 0.8.sp,
+              fontWeight = FontWeight.SemiBold,
+            ),
+          color = Color.White.copy(alpha = 0.85f),
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+          text = fullName,
+          style =
+            MaterialTheme.typography.titleMedium.copy(
+              fontSize = 19.sp,
+              fontWeight = FontWeight.Bold,
+            ),
+          color = Color.White,
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+          text = "ID: $employeeId · $jobTitle",
+          style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.5.sp),
+          color = Color.White.copy(alpha = 0.92f),
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+          text = "$department · ${if (isActive) "Active" else "Inactive"}",
+          style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.5.sp),
+          color = Color.White.copy(alpha = 0.88f),
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+          text = "Valid Thru: $validThru",
+          style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp),
+          color = Color.White.copy(alpha = 0.82f),
+        )
+      }
+      Spacer(modifier = Modifier.width(14.dp))
+      // Crisp white QR badge
+      Box(
+        modifier =
+          Modifier.size(74.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color.White)
+            .padding(8.dp)
+            .semantics { contentDescription = qrDescription }
+      ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+          val cell = size.minDimension / 7f
+          val pattern =
+            listOf(
+              listOf(1, 1, 1, 0, 1, 1, 1),
+              listOf(1, 0, 1, 1, 1, 0, 1),
+              listOf(1, 1, 1, 0, 1, 1, 1),
+              listOf(0, 1, 0, 1, 0, 1, 0),
+              listOf(1, 1, 1, 1, 0, 1, 1),
+              listOf(1, 0, 1, 0, 1, 0, 1),
+              listOf(1, 1, 1, 0, 1, 1, 1),
+            )
+          for (r in 0..6) {
+            for (c in 0..6) {
+              if (pattern[r][c] == 1) {
+                drawRect(
+                  color = PortalTextPrimary,
+                  topLeft = Offset(c * cell, r * cell),
+                  size = Size(cell * 0.9f, cell * 0.9f),
+                )
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+private fun mostUsedIconFor(serviceId: String): ImageVector =
+  when (serviceId) {
+    "att_leave" -> Icons.Outlined.EventAvailable
+    "pay_cert" -> Icons.Outlined.Description
+    "pay_slips" -> Icons.Outlined.ReceiptLong
+    "visa_iqama" -> Icons.Outlined.FlightTakeoff
+    else -> Icons.Outlined.BeachAccess
+  }
+
+@Composable
+private fun GeneralServiceCard(
+  item: GeneralServiceUi,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val cardShape = RoundedCornerShape(14.dp)
+  Surface(
+    modifier =
+      modifier
+        .height(148.dp)
+        .shadow(
+          elevation = 3.dp,
+          shape = cardShape,
+          ambientColor = Color.Black.copy(alpha = 0.06f),
+          spotColor = Color.Black.copy(alpha = 0.06f),
+        )
+        .clip(cardShape)
+        .clickable(onClick = onClick)
+        .testTag("service_card_${item.id.name.lowercase()}"),
+    shape = cardShape,
+    color = Color.White,
+  ) {
+    Column(
+      modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 16.dp),
+      horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.Center,
+    ) {
+      GeneralServiceIcon(serviceId = item.id, modifier = Modifier.size(46.dp))
+      Spacer(modifier = Modifier.height(14.dp))
+      Text(
+        text = stringResource(item.titleRes),
+        style =
+          MaterialTheme.typography.titleMedium.copy(
+            fontSize = 15.sp,
+            lineHeight = 20.sp,
+            fontWeight = FontWeight.Medium,
+          ),
+        color = PortalTextPrimary,
+        textAlign = TextAlign.Center,
+      )
+    }
+  }
+}
+
+@Composable
+private fun GeneralServiceIcon(serviceId: GeneralServiceId, modifier: Modifier = Modifier) {
+  when (serviceId) {
+    GeneralServiceId.AUTHENTICATION -> {
+      Icon(
+        imageVector = Icons.Outlined.Fingerprint,
+        contentDescription = null,
+        tint = PortalEmerald,
+        modifier = modifier,
+      )
+    }
+    GeneralServiceId.DIGITAL_DOCUMENTS -> {
+      Canvas(modifier = modifier) {
+        val stroke = 2.6.dp.toPx()
+        val w = size.width
+        val h = size.height
+        val pad = w * 0.09f
+        val cornerLen = w * 0.22f
+
+        val brackets = Path().apply {
+          moveTo(pad, pad + cornerLen)
+          lineTo(pad, pad)
+          lineTo(pad + cornerLen, pad)
+          moveTo(w - pad - cornerLen, pad)
+          lineTo(w - pad, pad)
+          lineTo(w - pad, pad + cornerLen)
+          moveTo(pad, h - pad - cornerLen)
+          lineTo(pad, h - pad)
+          lineTo(pad + cornerLen, h - pad)
+          moveTo(w - pad - cornerLen, h - pad)
+          lineTo(w - pad, h - pad)
+          lineTo(w - pad, h - pad - cornerLen)
+        }
+        drawPath(
+          path = brackets,
+          color = PortalEmerald,
+          style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round),
+        )
+
+        val sqSize = w * 0.22f
+        val sqRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
+        val leftX = w * 0.23f
+        val rightX = w * 0.55f
+        val topY = h * 0.23f
+        val botY = h * 0.55f
+
+        drawRoundRect(
+          color = PortalEmerald,
+          topLeft = Offset(leftX, topY),
+          size = Size(sqSize, sqSize),
+          cornerRadius = sqRadius,
+          style = Stroke(width = stroke),
+        )
+        drawRoundRect(
+          color = PortalEmerald,
+          topLeft = Offset(rightX, topY),
+          size = Size(sqSize, sqSize),
+          cornerRadius = sqRadius,
+          style = Stroke(width = stroke),
+        )
+        drawRoundRect(
+          color = PortalEmerald,
+          topLeft = Offset(leftX, botY),
+          size = Size(sqSize, sqSize),
+          cornerRadius = sqRadius,
+          style = Stroke(width = stroke),
+        )
+
+        val dotSize = w * 0.095f
+        val dotCorner = CornerRadius(1.2.dp.toPx(), 1.2.dp.toPx())
+        val dotOffset = w * 0.135f
+        drawRoundRect(
+          color = PortalEmerald,
+          topLeft = Offset(rightX, botY),
+          size = Size(dotSize, dotSize),
+          cornerRadius = dotCorner,
+        )
+        drawRoundRect(
+          color = PortalEmerald,
+          topLeft = Offset(rightX + dotOffset, botY),
+          size = Size(dotSize, dotSize),
+          cornerRadius = dotCorner,
+        )
+        drawRoundRect(
+          color = PortalEmerald,
+          topLeft = Offset(rightX, botY + dotOffset),
+          size = Size(dotSize, dotSize),
+          cornerRadius = dotCorner,
+        )
+        drawRoundRect(
+          color = PortalEmerald,
+          topLeft = Offset(rightX + dotOffset, botY + dotOffset),
+          size = Size(dotSize, dotSize),
+          cornerRadius = dotCorner,
+        )
+      }
+    }
+    GeneralServiceId.EMPLOYEE_CARD -> {
+      Canvas(modifier = modifier) {
+        val stroke = 2.6.dp.toPx()
+        val w = size.width
+        val h = size.height
+        val cardLeft = w * 0.08f
+        val cardTop = h * 0.22f
+        val cardW = w * 0.84f
+        val cardH = h * 0.56f
+
+        drawRoundRect(
+          color = PortalEmerald,
+          topLeft = Offset(cardLeft, cardTop),
+          size = Size(cardW, cardH),
+          cornerRadius = CornerRadius(5.dp.toPx(), 5.dp.toPx()),
+          style = Stroke(width = stroke),
+        )
+        drawRoundRect(
+          color = PortalEmerald,
+          topLeft = Offset(cardLeft + cardW * 0.12f, cardTop + cardH * 0.25f),
+          size = Size(cardW * 0.23f, cardH * 0.50f),
+          cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()),
+          style = Stroke(width = stroke * 0.9f),
+        )
+        val lineStartX = cardLeft + cardW * 0.48f
+        val lineEndX = cardLeft + cardW * 0.86f
+        val line1Y = cardTop + cardH * 0.37f
+        val line2Y = cardTop + cardH * 0.63f
+        drawLine(
+          color = PortalEmerald,
+          start = Offset(lineStartX, line1Y),
+          end = Offset(lineEndX, line1Y),
+          strokeWidth = stroke,
+          cap = StrokeCap.Round,
+        )
+        drawLine(
+          color = PortalEmerald,
+          start = Offset(lineStartX, line2Y),
+          end = Offset(cardLeft + cardW * 0.74f, line2Y),
+          strokeWidth = stroke,
+          cap = StrokeCap.Round,
+        )
+      }
+    }
+    GeneralServiceId.DIGITAL_IDENTITY -> {
+      Canvas(modifier = modifier) {
+        val stroke = 2.6.dp.toPx()
+        val w = size.width
+        val h = size.height
+        val cx = w / 2f
+
+        drawCircle(
+          color = PortalEmerald,
+          radius = w * 0.145f,
+          center = Offset(cx, h * 0.30f),
+          style = Stroke(width = stroke),
+        )
+        val bodyPath = Path().apply {
+          moveTo(w * 0.22f, h * 0.82f)
+          lineTo(w * 0.22f, h * 0.70f)
+          quadraticTo(w * 0.22f, h * 0.54f, w * 0.38f, h * 0.54f)
+          lineTo(w * 0.62f, h * 0.54f)
+          quadraticTo(w * 0.78f, h * 0.54f, w * 0.78f, h * 0.70f)
+          lineTo(w * 0.78f, h * 0.82f)
+        }
+        drawPath(
+          path = bodyPath,
+          color = PortalEmerald,
+          style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round),
+        )
+      }
+    }
+    GeneralServiceId.LEAVE_ATTENDANCE -> {
+      Icon(
+        imageVector = Icons.Outlined.BeachAccess,
+        contentDescription = null,
+        tint = PortalEmerald,
+        modifier = modifier,
+      )
+    }
+    GeneralServiceId.PAYSLIPS_BENEFITS -> {
+      Icon(
+        imageVector = Icons.Outlined.ReceiptLong,
+        contentDescription = null,
+        tint = PortalEmerald,
+        modifier = modifier,
+      )
+    }
+  }
+}
+
+@Composable
+private fun FooterStarburstMark(modifier: Modifier = Modifier) {
+  Canvas(modifier = modifier) {
+    val cx = size.width / 2f
+    val cy = size.height / 2f
+    val rOuter = size.minDimension * 0.44f
+    val rInner = size.minDimension * 0.22f
+    val dotRadius = size.minDimension * 0.065f
+
+    for (i in 0 until 8) {
+      val angle = Math.toRadians(i * 45.0)
+      drawCircle(
+        color = PortalEmeraldBrand,
+        radius = dotRadius,
+        center =
+          Offset(
+            x = cx + (rOuter * cos(angle)).toFloat(),
+            y = cy + (rOuter * sin(angle)).toFloat(),
+          ),
+      )
+      val innerAngle = Math.toRadians(i * 45.0 + 22.5)
+      drawCircle(
+        color = PortalEmeraldBrand.copy(alpha = 0.65f),
+        radius = dotRadius * 0.8f,
+        center =
+          Offset(
+            x = cx + (rInner * cos(innerAngle)).toFloat(),
+            y = cy + (rInner * sin(innerAngle)).toFloat(),
+          ),
+      )
+    }
+    drawCircle(
+      color = PortalEmeraldBrand,
+      radius = dotRadius * 0.9f,
+      center = Offset(cx, cy),
+    )
+  }
+}
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+private fun LandingScreenPreview() {
+  HRPortalTheme {
+    LandingScreen(
+      employeeId = "2603937588",
+      employee = null,
+      requestsCount = 2,
+      appointmentsCount = 2,
+      selectedServiceId = null,
+      isViewAllOpen = false,
+      onSignOutClick = {},
+      onNavigateTab = {},
+      onServiceClick = {},
+      onMostUsedServiceClick = {},
+      onDismissServiceDetail = {},
+      onViewAllClick = {},
+      onDismissViewAll = {},
+    )
+  }
+}
