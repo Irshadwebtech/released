@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 
 @Database(
   entities = [EmployeeEntity::class, HrRequestEntity::class, HrAppointmentEntity::class],
-  version = 1,
+  version = 2,
   exportSchema = false,
 )
 abstract class PortalDatabase : RoomDatabase() {

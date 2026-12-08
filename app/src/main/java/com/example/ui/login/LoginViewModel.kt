@@ -1,6 +1,7 @@
 package com.example.ui.login
 
 import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.EmployeeEntity
@@ -9,6 +10,8 @@ import com.example.data.local.HrRequestEntity
 import com.example.data.local.PasswordHasher
 import com.example.data.local.PortalDatabase
 import com.example.data.local.PortalRepository
+import java.io.File
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -91,10 +94,21 @@ data class EmployeeFormState(
   val employeeId: String = "",
   val password: String = "",
   val fullName: String = "",
+  val arabicName: String = "",
   val department: String = "Corporate Operations",
-  val jobTitle: String = "Specialist",
+  val jobTitle: String = "عامل إنشاءات",
   val cardNumber: String = "",
-  val cardValidity: String = "12/2027",
+  val cardValidity: String = "2027/03/05",
+  val birthDate: String = "2003/03/15",
+  val birthPlace: String = "باكستان",
+  val nationality: String = "باكستان",
+  val religion: String = "الإسلام",
+  val employerId: String = "7052420382",
+  val issuePlace: String = "شركة العلم لأمن المعلومات",
+  val workLocation: String = "المنطقة الشرقية",
+  val employerName: String = "شركة حنين سعد الفطيحي للمقاولات العامة",
+  val copyNumber: String = "1",
+  val photoPath: String = "",
   val workPermitExpiry: String = "Dec 2027",
   val insuranceClass: String = "Class A · Active",
   val leaveBalanceDays: String = "18",
@@ -504,10 +518,21 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
             employeeId = employee.employeeId,
             password = "",
             fullName = employee.fullName,
+            arabicName = employee.arabicName,
             department = employee.department,
             jobTitle = employee.jobTitle,
             cardNumber = employee.cardNumber,
             cardValidity = employee.cardValidity,
+            birthDate = employee.birthDate,
+            birthPlace = employee.birthPlace,
+            nationality = employee.nationality,
+            religion = employee.religion,
+            employerId = employee.employerId,
+            issuePlace = employee.issuePlace,
+            workLocation = employee.workLocation,
+            employerName = employee.employerName,
+            copyNumber = employee.copyNumber,
+            photoPath = employee.photoPath,
             workPermitExpiry = employee.workPermitExpiry,
             insuranceClass = employee.insuranceClass,
             leaveBalanceDays = employee.leaveBalanceDays.toString(),
@@ -543,6 +568,26 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
 
   fun onDismissAssignedCredentialsPopup() {
     _uiState.update { it.copy(assignedCredentialsPopup = null) }
+  }
+
+  fun onPickEmployeePhoto(uri: Uri) {
+    viewModelScope.launch(Dispatchers.IO) {
+      val app = getApplication<Application>()
+      val photosDir = File(app.filesDir, "employee_photos").apply { mkdirs() }
+      val destFile = File(photosDir, "emp_${System.currentTimeMillis()}.jpg")
+      val savedPath =
+        runCatching {
+          app.contentResolver.openInputStream(uri)?.use { input ->
+            destFile.outputStream().use { output -> input.copyTo(output) }
+          }
+          destFile.absolutePath
+        }.getOrNull()
+      if (!savedPath.isNullOrEmpty()) {
+        _uiState.update {
+          it.copy(employeeForm = it.employeeForm.copy(photoPath = savedPath))
+        }
+      }
+    }
   }
 
   fun onSaveEmployeeForm(savedMessageTemplate: String) {
@@ -601,14 +646,25 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
           fullName = name,
           passwordHash = resolvedHash,
           department = form.department.trim().ifEmpty { "Corporate Operations" },
-          jobTitle = form.jobTitle.trim().ifEmpty { "Employee" },
+          jobTitle = form.jobTitle.trim().ifEmpty { "عامل إنشاءات" },
           cardNumber = resolvedCardNo,
-          cardValidity = form.cardValidity.trim().ifEmpty { "12/2027" },
+          cardValidity = form.cardValidity.trim().ifEmpty { "2027/03/05" },
           workPermitExpiry = form.workPermitExpiry.trim().ifEmpty { "Dec 2027" },
           insuranceClass = form.insuranceClass.trim().ifEmpty { "Class A · Active" },
           leaveBalanceDays = leaveDays,
           phoneNumber = form.phoneNumber.trim(),
           email = form.email.trim(),
+          arabicName = form.arabicName.trim(),
+          birthDate = form.birthDate.trim().ifEmpty { "2003/03/15" },
+          birthPlace = form.birthPlace.trim().ifEmpty { "باكستان" },
+          nationality = form.nationality.trim().ifEmpty { "باكستان" },
+          religion = form.religion.trim().ifEmpty { "الإسلام" },
+          employerId = form.employerId.trim().ifEmpty { "7052420382" },
+          issuePlace = form.issuePlace.trim().ifEmpty { "شركة العلم لأمن المعلومات" },
+          workLocation = form.workLocation.trim().ifEmpty { "المنطقة الشرقية" },
+          employerName = form.employerName.trim().ifEmpty { "شركة حنين سعد الفطيحي للمقاولات العامة" },
+          copyNumber = form.copyNumber.trim().ifEmpty { "1" },
+          photoPath = form.photoPath.trim(),
           isActive = form.isActive,
           createdAt = existing?.createdAt ?: System.currentTimeMillis(),
         )

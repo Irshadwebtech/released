@@ -68,6 +68,7 @@
     <string name="metric_leave_value">%1$d Days</string>
     <string name="metric_pending_requests">Requests</string>
     <string name="metric_appointments">Appointments</string>
+    <string name="section_my_digital_documents">My Digital Documents</string>
     <string name="section_general_services">General Services</string>
     <string name="section_most_used">Most Used Services</string>
     <string name="action_view_all">View All</string>

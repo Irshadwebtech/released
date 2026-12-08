@@ -312,6 +312,36 @@ fun LandingScreen(
 
       Spacer(modifier = Modifier.height(18.dp))
 
+      // "My Digital Documents" Arabic Resident Card matching Absher Home layout
+      Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          text = stringResource(R.string.section_my_digital_documents),
+          style =
+            MaterialTheme.typography.titleMedium.copy(
+              fontSize = 19.sp,
+              fontWeight = FontWeight.Bold,
+            ),
+          color = PortalTextPrimary,
+        )
+      }
+
+      Spacer(modifier = Modifier.height(10.dp))
+
+      ArabicResidentIdCard(
+        employee = employee,
+        fallbackEmployeeId = employeeId,
+        modifier =
+          Modifier.padding(horizontal = 20.dp)
+            .clickable { onServiceClick(GeneralServiceId.EMPLOYEE_CARD) }
+            .testTag("home_arabic_resident_card"),
+      )
+
+      Spacer(modifier = Modifier.height(20.dp))
+
       // Section header row: "General Services" + "View All"
       Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
@@ -516,15 +546,16 @@ fun LandingScreen(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
       ) {
-        if (activeService.id == GeneralServiceId.EMPLOYEE_CARD) {
+        if (activeService.id == GeneralServiceId.EMPLOYEE_CARD || activeService.id == GeneralServiceId.DIGITAL_DOCUMENTS) {
           DigitalEmployeeCardPreview(
             employeeId = employee?.employeeId ?: employeeId,
             fullName = employee?.fullName ?: employeeId,
             department = employee?.department ?: "Corporate Operations",
-            jobTitle = employee?.jobTitle ?: "Employee",
+            jobTitle = employee?.jobTitle ?: "عامل إنشاءات",
             cardNumber = employee?.cardNumber ?: "ID-2026-$employeeId",
-            validThru = employee?.cardValidity ?: "12/2027",
+            validThru = employee?.cardValidity ?: "2027/03/05",
             isActive = employee?.isActive ?: true,
+            employee = employee,
           )
           Spacer(modifier = Modifier.height(18.dp))
         } else {
@@ -685,99 +716,29 @@ fun DigitalEmployeeCardPreview(
   cardNumber: String,
   validThru: String,
   isActive: Boolean = true,
+  employee: EmployeeEntity? = null,
 ) {
-  val qrDescription = stringResource(R.string.cd_qr_code)
-  Box(
-    modifier =
-      Modifier.fillMaxWidth()
-        .clip(RoundedCornerShape(16.dp))
-        .background(
-          Brush.linearGradient(listOf(PortalEmeraldPressed, PortalEmerald, PortalEmeraldBrand))
-        )
-        .padding(18.dp)
-  ) {
-    Row(
-      modifier = Modifier.fillMaxWidth(),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-      Column(modifier = Modifier.weight(1f)) {
-        Text(
-          text = "ABSHER · $cardNumber",
-          style =
-            MaterialTheme.typography.labelSmall.copy(
-              fontSize = 11.sp,
-              letterSpacing = 0.8.sp,
-              fontWeight = FontWeight.SemiBold,
-            ),
-          color = Color.White.copy(alpha = 0.85f),
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-          text = fullName,
-          style =
-            MaterialTheme.typography.titleMedium.copy(
-              fontSize = 19.sp,
-              fontWeight = FontWeight.Bold,
-            ),
-          color = Color.White,
-        )
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-          text = "ID: $employeeId · $jobTitle",
-          style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.5.sp),
-          color = Color.White.copy(alpha = 0.92f),
-        )
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-          text = "$department · ${if (isActive) "Active" else "Inactive"}",
-          style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.5.sp),
-          color = Color.White.copy(alpha = 0.88f),
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-          text = "Valid Thru: $validThru",
-          style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp),
-          color = Color.White.copy(alpha = 0.82f),
-        )
-      }
-      Spacer(modifier = Modifier.width(14.dp))
-      // Crisp white QR badge
-      Box(
-        modifier =
-          Modifier.size(74.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(Color.White)
-            .padding(8.dp)
-            .semantics { contentDescription = qrDescription }
-      ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-          val cell = size.minDimension / 7f
-          val pattern =
-            listOf(
-              listOf(1, 1, 1, 0, 1, 1, 1),
-              listOf(1, 0, 1, 1, 1, 0, 1),
-              listOf(1, 1, 1, 0, 1, 1, 1),
-              listOf(0, 1, 0, 1, 0, 1, 0),
-              listOf(1, 1, 1, 1, 0, 1, 1),
-              listOf(1, 0, 1, 0, 1, 0, 1),
-              listOf(1, 1, 1, 0, 1, 1, 1),
-            )
-          for (r in 0..6) {
-            for (c in 0..6) {
-              if (pattern[r][c] == 1) {
-                drawRect(
-                  color = PortalTextPrimary,
-                  topLeft = Offset(c * cell, r * cell),
-                  size = Size(cell * 0.9f, cell * 0.9f),
-                )
-              }
-            }
-          }
-        }
-      }
-    }
-  }
+  val resolvedEmployee =
+    employee
+      ?: EmployeeEntity(
+        employeeId = employeeId,
+        fullName = fullName,
+        passwordHash = "",
+        department = department,
+        jobTitle = jobTitle,
+        cardNumber = cardNumber,
+        cardValidity = validThru,
+        workPermitExpiry = validThru,
+        insuranceClass = "Class A · Active",
+        leaveBalanceDays = 18,
+        phoneNumber = "",
+        email = "",
+        isActive = isActive,
+      )
+  ArabicResidentIdCard(
+    employee = resolvedEmployee,
+    fallbackEmployeeId = employeeId,
+  )
 }
 
 private fun mostUsedIconFor(serviceId: String): ImageVector =

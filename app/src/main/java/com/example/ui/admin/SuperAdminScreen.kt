@@ -1,5 +1,11 @@
 package com.example.ui.admin
 
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -58,10 +64,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.runtime.remember
+import java.io.File
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -103,6 +113,7 @@ fun SuperAdminScreen(
   onUpdateEmployeeForm: ((EmployeeFormState) -> EmployeeFormState) -> Unit,
   onGenerateEmployeeId: () -> Unit,
   onGenerateEmployeePassword: () -> Unit,
+  onPickEmployeePhoto: (Uri) -> Unit,
   onDismissAssignedCredentialsPopup: () -> Unit,
   onSaveEmployeeForm: (String) -> Unit,
   onPreviewCard: (EmployeeEntity?) -> Unit,
@@ -453,10 +464,25 @@ fun SuperAdminScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 8.dp)
       ) {
+        val photoPickerLauncher =
+          rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            if (uri != null) {
+              onPickEmployeePhoto(uri)
+            }
+          }
+        val previewPhotoBitmap =
+          remember(employeeForm.photoPath) {
+            if (employeeForm.photoPath.isNotBlank() && File(employeeForm.photoPath).exists()) {
+              runCatching { BitmapFactory.decodeFile(employeeForm.photoPath)?.asImageBitmap() }.getOrNull()
+            } else {
+              null
+            }
+          }
+
         Text(
           text =
-            if (employeeForm.isEditing) "Edit Employee & ID Card"
-            else "Add Employee & ID Card",
+            if (employeeForm.isEditing) "Edit User & Arabic ID Card"
+            else "Add User & Arabic ID Card",
           style =
             MaterialTheme.typography.titleMedium.copy(
               fontSize = 20.sp,
@@ -464,7 +490,53 @@ fun SuperAdminScreen(
             ),
           color = PortalTextPrimary,
         )
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+          Box(
+            modifier =
+              Modifier.size(width = 64.dp, height = 76.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color(0xFFEDF1EF))
+                .border(1.dp, PortalFieldBorder, RoundedCornerShape(8.dp)),
+            contentAlignment = Alignment.Center,
+          ) {
+            if (previewPhotoBitmap != null) {
+              Image(
+                bitmap = previewPhotoBitmap,
+                contentDescription = "User photo",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+              )
+            } else {
+              Icon(
+                imageVector = Icons.Outlined.PersonAdd,
+                contentDescription = "No photo",
+                tint = PortalEmerald,
+                modifier = Modifier.size(28.dp),
+              )
+            }
+          }
+          OutlinedButton(
+            onClick = {
+              photoPickerLauncher.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+              )
+            },
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier.weight(1f).testTag("admin_pick_photo_button"),
+          ) {
+            Text(
+              text = if (previewPhotoBitmap == null) "Select ID Photo" else "Change ID Photo",
+              color = PortalEmerald,
+            )
+          }
+        }
+        Spacer(modifier = Modifier.height(12.dp))
 
         OutlinedTextField(
           value = employeeForm.employeeId,
@@ -525,9 +597,100 @@ fun SuperAdminScreen(
           value = employeeForm.fullName,
           onValueChange = { value -> onUpdateEmployeeForm { it.copy(fullName = value) } },
           singleLine = true,
-          label = { Text("Full Name *") },
-          placeholder = { Text("e.g. Tariq Al-Harbi") },
+          label = { Text("English Full Name *") },
+          placeholder = { Text("e.g. MUHAMMAD QAISAR AFRIDI") },
           modifier = Modifier.fillMaxWidth().testTag("admin_form_full_name"),
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+
+        OutlinedTextField(
+          value = employeeForm.arabicName,
+          onValueChange = { value -> onUpdateEmployeeForm { it.copy(arabicName = value) } },
+          singleLine = true,
+          label = { Text("Arabic Name (الاسم بالعربية)") },
+          placeholder = { Text("مثال: محمد قيسر أفريدي") },
+          modifier = Modifier.fillMaxWidth().testTag("admin_form_arabic_name"),
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+          OutlinedTextField(
+            value = employeeForm.birthDate,
+            onValueChange = { value -> onUpdateEmployeeForm { it.copy(birthDate = value) } },
+            singleLine = true,
+            label = { Text("DOB (تاريخ الميلاد)") },
+            modifier = Modifier.weight(1f),
+          )
+          OutlinedTextField(
+            value = employeeForm.birthPlace,
+            onValueChange = { value -> onUpdateEmployeeForm { it.copy(birthPlace = value) } },
+            singleLine = true,
+            label = { Text("Birth Place (مكان الميلاد)") },
+            modifier = Modifier.weight(1f),
+          )
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+          OutlinedTextField(
+            value = employeeForm.nationality,
+            onValueChange = { value -> onUpdateEmployeeForm { it.copy(nationality = value) } },
+            singleLine = true,
+            label = { Text("Nationality (الجنسية)") },
+            modifier = Modifier.weight(1f),
+          )
+          OutlinedTextField(
+            value = employeeForm.religion,
+            onValueChange = { value -> onUpdateEmployeeForm { it.copy(religion = value) } },
+            singleLine = true,
+            label = { Text("Religion (الديانة)") },
+            modifier = Modifier.weight(1f),
+          )
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+          OutlinedTextField(
+            value = employeeForm.employerId,
+            onValueChange = { value -> onUpdateEmployeeForm { it.copy(employerId = value) } },
+            singleLine = true,
+            label = { Text("Employer ID (هوية صاحب العمل)") },
+            modifier = Modifier.weight(1f),
+          )
+          OutlinedTextField(
+            value = employeeForm.copyNumber,
+            onValueChange = { value -> onUpdateEmployeeForm { it.copy(copyNumber = value) } },
+            singleLine = true,
+            label = { Text("Copy No (رقم النسخة)") },
+            modifier = Modifier.weight(0.7f),
+          )
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+          OutlinedTextField(
+            value = employeeForm.issuePlace,
+            onValueChange = { value -> onUpdateEmployeeForm { it.copy(issuePlace = value) } },
+            singleLine = true,
+            label = { Text("Issue Place (مكان الإصدار)") },
+            modifier = Modifier.weight(1f),
+          )
+          OutlinedTextField(
+            value = employeeForm.workLocation,
+            onValueChange = { value -> onUpdateEmployeeForm { it.copy(workLocation = value) } },
+            singleLine = true,
+            label = { Text("Work Area (مكان العمل)") },
+            modifier = Modifier.weight(1f),
+          )
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+
+        OutlinedTextField(
+          value = employeeForm.employerName,
+          onValueChange = { value -> onUpdateEmployeeForm { it.copy(employerName = value) } },
+          singleLine = true,
+          label = { Text("Employer Name (اسم صاحب العمل)") },
+          modifier = Modifier.fillMaxWidth(),
         )
         Spacer(modifier = Modifier.height(10.dp))
 
@@ -543,7 +706,7 @@ fun SuperAdminScreen(
             value = employeeForm.jobTitle,
             onValueChange = { value -> onUpdateEmployeeForm { it.copy(jobTitle = value) } },
             singleLine = true,
-            label = { Text("Job Title") },
+            label = { Text("Occupation (المهنة)") },
             modifier = Modifier.weight(1f).testTag("admin_form_job_title"),
           )
         }
@@ -688,6 +851,7 @@ fun SuperAdminScreen(
           cardNumber = previewCardEmployee.cardNumber,
           validThru = previewCardEmployee.cardValidity,
           isActive = previewCardEmployee.isActive,
+          employee = previewCardEmployee,
         )
         Spacer(modifier = Modifier.height(20.dp))
         Button(

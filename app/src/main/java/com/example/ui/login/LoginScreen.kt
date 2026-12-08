@@ -226,6 +226,7 @@ fun HRPortalRoute(loginViewModel: LoginViewModel = viewModel()) {
             onUpdateEmployeeForm = loginViewModel::onUpdateEmployeeForm,
             onGenerateEmployeeId = loginViewModel::onGenerateEmployeeId,
             onGenerateEmployeePassword = loginViewModel::onGenerateEmployeePassword,
+            onPickEmployeePhoto = loginViewModel::onPickEmployeePhoto,
             onDismissAssignedCredentialsPopup = loginViewModel::onDismissAssignedCredentialsPopup,
             onSaveEmployeeForm = loginViewModel::onSaveEmployeeForm,
             onPreviewCard = loginViewModel::onPreviewEmployeeCard,
