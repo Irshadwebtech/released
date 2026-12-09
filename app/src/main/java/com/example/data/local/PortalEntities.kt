@@ -12,6 +12,7 @@ data class EmployeeEntity(
   val jobTitle: String,
   val cardNumber: String,
   val cardValidity: String,
+  val issueDate: String = "13/02/2024",
   val workPermitExpiry: String,
   val insuranceClass: String,
   val leaveBalanceDays: Int,

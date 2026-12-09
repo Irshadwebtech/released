@@ -171,7 +171,12 @@ fun InquiriesScreen(
           Spacer(modifier = Modifier.height(8.dp))
           ProfileDetailRow(
             label = "Iqama / ID Number",
-            value = "${employee?.employeeId ?: employeeId} (Exp: ${employee?.cardValidity ?: "2027/03/05"})",
+            value = employee?.employeeId ?: employeeId,
+          )
+          Spacer(modifier = Modifier.height(8.dp))
+          ProfileDetailRow(
+            label = "ID Version & Dates",
+            value = "v${employee?.copyNumber ?: "1"} · Issued ${employee?.issueDate ?: "13/02/2024"} · Exp ${employee?.cardValidity ?: "2027/01/17"}",
           )
           Spacer(modifier = Modifier.height(8.dp))
           ProfileDetailRow(

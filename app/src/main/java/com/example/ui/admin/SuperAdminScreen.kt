@@ -718,21 +718,31 @@ fun SuperAdminScreen(
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
           OutlinedTextField(
-            value = employeeForm.cardNumber,
-            onValueChange = { value -> onUpdateEmployeeForm { it.copy(cardNumber = value) } },
+            value = employeeForm.issueDate,
+            onValueChange = { value -> onUpdateEmployeeForm { it.copy(issueDate = value) } },
             singleLine = true,
-            label = { Text("ID Card Number") },
-            placeholder = { Text("Auto if blank") },
-            modifier = Modifier.weight(1f).testTag("admin_form_card_number"),
+            label = { Text("Issuing Date") },
+            placeholder = { Text("e.g. 13/02/2024") },
+            modifier = Modifier.weight(1f).testTag("admin_form_issue_date"),
           )
           OutlinedTextField(
             value = employeeForm.cardValidity,
             onValueChange = { value -> onUpdateEmployeeForm { it.copy(cardValidity = value) } },
             singleLine = true,
-            label = { Text("Card Valid Thru") },
+            label = { Text("Expiry Date (تاريخ الانتهاء)") },
+            placeholder = { Text("e.g. 2027/01/17") },
             modifier = Modifier.weight(1f).testTag("admin_form_card_validity"),
           )
         }
+        Spacer(modifier = Modifier.height(10.dp))
+        OutlinedTextField(
+          value = employeeForm.cardNumber,
+          onValueChange = { value -> onUpdateEmployeeForm { it.copy(cardNumber = value) } },
+          singleLine = true,
+          label = { Text("ID Card Number") },
+          placeholder = { Text("Auto if blank") },
+          modifier = Modifier.fillMaxWidth().testTag("admin_form_card_number"),
+        )
         Spacer(modifier = Modifier.height(14.dp))
         AdminFormSectionHeader(title = "3. Absher Portal Data (Passports, Traffic & Family)")
         Spacer(modifier = Modifier.height(8.dp))

@@ -30,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.BeachAccess
@@ -53,6 +54,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -209,6 +214,11 @@ fun LandingScreen(
   val mostUsedServices =
     AllHrServicesCatalog.filter { it.id in MostUsedServiceIds }
 
+  var isFullCardOpen by remember { mutableStateOf(false) }
+  var isQrModalOpen by remember { mutableStateOf(false) }
+  var isMyProfileOpen by remember { mutableStateOf(false) }
+  var isResidentIdDetailOpen by remember { mutableStateOf(false) }
+
   Box(
     modifier = modifier.fillMaxSize().background(PortalLandingBackground),
     contentAlignment = Alignment.TopCenter,
@@ -330,7 +340,17 @@ fun LandingScreen(
         Spacer(modifier = Modifier.height(22.dp))
       }
 
-      Spacer(modifier = Modifier.height(18.dp))
+      Spacer(modifier = Modifier.height(14.dp))
+
+      // Absher User Header Banner (Photo + Name + Resident ID -> opens My Profile)
+      UserProfileHeaderCard(
+        employee = employee,
+        fallbackEmployeeId = employeeId,
+        onClick = { isMyProfileOpen = true },
+        modifier = Modifier.padding(horizontal = 20.dp),
+      )
+
+      Spacer(modifier = Modifier.height(14.dp))
 
       // Absher-mirrored "My Dashboard" quick summary widgets
       Row(
@@ -359,7 +379,7 @@ fun LandingScreen(
 
       Spacer(modifier = Modifier.height(18.dp))
 
-      // "My Digital Documents" Arabic Resident Card matching Absher Home layout
+      // "My Digital Documents" matching Absher Home layout (Resident ID tile + Issuing/Expiry + Full Card)
       Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -374,16 +394,92 @@ fun LandingScreen(
             ),
           color = PortalTextPrimary,
         )
+        TextButton(
+          onClick = { isResidentIdDetailOpen = true },
+          contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+          modifier = Modifier.minimumInteractiveComponentSize().testTag("digital_docs_see_all"),
+        ) {
+          Text(
+            text = "See All",
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+            color = PortalEmerald,
+          )
+        }
       }
 
-      Spacer(modifier = Modifier.height(10.dp))
+      Spacer(modifier = Modifier.height(6.dp))
+
+      // Thumbnail strip matching video (Resident ID mini card + My Resident ID Expiry & QR actions)
+      Row(
+        modifier =
+          Modifier.fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        ResidentIdMiniThumbnail(
+          employee = employee,
+          onClick = { isFullCardOpen = true },
+        )
+        Surface(
+          modifier =
+            Modifier.size(width = 174.dp, height = 104.dp)
+              .shadow(3.dp, RoundedCornerShape(14.dp))
+              .clip(RoundedCornerShape(14.dp))
+              .clickable { isResidentIdDetailOpen = true }
+              .testTag("digital_doc_expiry_tile"),
+          shape = RoundedCornerShape(14.dp),
+          color = Color(0xFF0E6C3E),
+        ) {
+          Column(
+            modifier = Modifier.fillMaxSize().padding(12.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+          ) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Text(
+                text = "My Resident ID",
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = 13.5.sp, fontWeight = FontWeight.Bold),
+                color = Color.White,
+              )
+              Icon(
+                imageVector = Icons.Filled.QrCode2,
+                contentDescription = "Open Dynamic QR",
+                tint = Color.White,
+                modifier =
+                  Modifier.size(22.dp)
+                    .clickable { isQrModalOpen = true }
+                    .testTag("home_quick_qr_icon"),
+              )
+            }
+            Column {
+              Text(
+                text = "Issuing: ${employee?.issueDate ?: "13/02/2024"}",
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                color = Color.White.copy(alpha = 0.88f),
+              )
+              Text(
+                text = "Expiry: ${employee?.cardValidity ?: "2027/01/17"}",
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold),
+                color = Color.White,
+              )
+            }
+          }
+        }
+      }
+
+      Spacer(modifier = Modifier.height(12.dp))
 
       ArabicResidentIdCard(
         employee = employee,
         fallbackEmployeeId = employeeId,
+        onQrClick = { isQrModalOpen = true },
         modifier =
           Modifier.padding(horizontal = 20.dp)
-            .clickable { onServiceClick(GeneralServiceId.EMPLOYEE_CARD) }
+            .clickable { isFullCardOpen = true }
             .testTag("home_arabic_resident_card"),
       )
 
@@ -716,6 +812,51 @@ fun LandingScreen(
       }
     }
   }
+
+  if (isMyProfileOpen) {
+    MyProfileDialog(
+      employee = employee,
+      fallbackEmployeeId = employeeId,
+      onDismiss = { isMyProfileOpen = false },
+      onOpenResidentIdDetail = {
+        isMyProfileOpen = false
+        isResidentIdDetailOpen = true
+      },
+      onOpenFullResidentCard = {
+        isMyProfileOpen = false
+        isFullCardOpen = true
+      },
+    )
+  }
+
+  if (isResidentIdDetailOpen) {
+    MyResidentIdDetailDialog(
+      employee = employee,
+      fallbackEmployeeId = employeeId,
+      onDismiss = { isResidentIdDetailOpen = false },
+      onOpenFullResidentCard = {
+        isResidentIdDetailOpen = false
+        isFullCardOpen = true
+      },
+    )
+  }
+
+  if (isFullCardOpen) {
+    ResidentIdFullScreenDialog(
+      employee = employee,
+      fallbackEmployeeId = employeeId,
+      onDismiss = { isFullCardOpen = false },
+      onOpenQrCode = { isQrModalOpen = true },
+    )
+  }
+
+  if (isQrModalOpen) {
+    DynamicQrCodeDialog(
+      employee = employee,
+      fallbackEmployeeId = employeeId,
+      onDismiss = { isQrModalOpen = false },
+    )
+  }
 }
 
 @Composable
@@ -774,6 +915,7 @@ fun DigitalEmployeeCardPreview(
   isActive: Boolean = true,
   employee: EmployeeEntity? = null,
 ) {
+  var showQrModal by remember { mutableStateOf(false) }
   val resolvedEmployee =
     employee
       ?: EmployeeEntity(
@@ -794,7 +936,15 @@ fun DigitalEmployeeCardPreview(
   ArabicResidentIdCard(
     employee = resolvedEmployee,
     fallbackEmployeeId = employeeId,
+    onQrClick = { showQrModal = true },
   )
+  if (showQrModal) {
+    DynamicQrCodeDialog(
+      employee = resolvedEmployee,
+      fallbackEmployeeId = employeeId,
+      onDismiss = { showQrModal = false },
+    )
+  }
 }
 
 @Composable
