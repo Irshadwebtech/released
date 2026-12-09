@@ -26,8 +26,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 enum class PortalDestination {
+  SPLASH,
+  PRE_LOGIN,
   LOGIN,
   OTP_VERIFY,
+  LOADING,
   HOME,
   SUPER_ADMIN,
 }
@@ -35,8 +38,9 @@ enum class PortalDestination {
 enum class PortalTab {
   HOME,
   SERVICES,
-  APPOINTMENTS,
-  INQUIRIES,
+  FAMILY,
+  WORKERS,
+  OTHER,
 }
 
 enum class AdminTab {
@@ -119,6 +123,12 @@ data class EmployeeFormState(
   val copyNumber: String = "1",
   val photoPath: String = "",
   val passportNumber: String = "",
+  val passportType: String = "Normal",
+  val passportIssueDate: String = "07/12/2023",
+  val passportExpiryDate: String = "06/12/2033",
+  val passportIssueCity: String = "باكستان",
+  val passportDeposit: String = "SAR 0.00",
+  val passportStatus: String = "-",
   val borderNumber: String = "",
   val vehicleDetails: String = "",
   val trafficViolationsCount: String = "0",
@@ -142,7 +152,7 @@ data class AssignedCredentialsInfo(
 )
 
 data class LoginUiState(
-  val destination: PortalDestination = PortalDestination.LOGIN,
+  val destination: PortalDestination = PortalDestination.SPLASH,
   val activeTab: PortalTab = PortalTab.HOME,
   val adminTab: AdminTab = AdminTab.EMPLOYEES,
   val adminSearchQuery: String = "",
@@ -152,6 +162,8 @@ data class LoginUiState(
   val username: String = "",
   val password: String = "",
   val doNotLogout: Boolean = true,
+  val isStayLoggedInDialogOpen: Boolean = false,
+  val pendingStayLoginEmpId: String? = null,
   val isPasswordVisible: Boolean = false,
   val usernameError: String? = null,
   val passwordError: String? = null,
@@ -162,14 +174,30 @@ data class LoginUiState(
   val otpSecondsRemaining: Int = 60,
   val isForgotPasswordDialogOpen: Boolean = false,
   val forgotPasswordInput: String = "",
+  val isNafathDialogOpen: Boolean = false,
   val signedInUser: String? = null,
   val selectedServiceId: GeneralServiceId? = null,
   val isViewAllOpen: Boolean = false,
   val serviceSearchQuery: String = "",
+  val familySearchQuery: String = "",
+  val workersSearchQuery: String = "",
+  val otherSearchQuery: String = "",
   val expandedSector: HrSectorId = HrSectorId.PASSPORTS,
   val activeHrService: HrServiceItem? = null,
   val requestNotes: String = "",
   val isBookAppointmentOpen: Boolean = false,
+  val isAppointmentsModalOpen: Boolean = false,
+  val isInquiriesModalOpen: Boolean = false,
+  val isRequestsModalOpen: Boolean = false,
+  val isSettingsOpen: Boolean = false,
+  val isNotificationsModalOpen: Boolean = false,
+  val isSupportSheetOpen: Boolean = false,
+  val isImportantUpdatesDismissed: Boolean = false,
+  val isPersonaliseSpaceDismissed: Boolean = false,
+  val useBiometrics: Boolean = true,
+  val blurImages: Boolean = false,
+  val appLanguage: String = "English",
+  val calendarType: String = "Gregorian",
   val selectedBookingDept: String = "Civil Affairs (الأحوال المدنية)",
   val selectedBookingSlot: String = "Tomorrow · 10:00 AM",
   val selectedInquiryType: InquiryType = InquiryType.IQAMA_VALIDITY,
@@ -181,49 +209,68 @@ data class LoginUiState(
 val AllHrServicesCatalog: List<HrServiceItem> =
   listOf(
     HrServiceItem(
-      id = "civil_id",
-      sector = HrSectorId.CIVIL_AFFAIRS,
-      title = "Renew National / Digital ID",
-      subtitle = "Renew civil identity card and activate digital copy (الأحوال المدنية)",
-      badge = "Popular",
+      id = "absher_travel",
+      sector = HrSectorId.PASSPORTS,
+      title = "Absher Travel",
+      subtitle = "Fast-track border & airport digital travel declaration (أبشر سفر)",
+      badge = "Active",
     ),
     HrServiceItem(
       id = "civil_newborn",
       sector = HrSectorId.CIVIL_AFFAIRS,
-      title = "Register Newborn & Family Card",
+      title = "Register Newborn",
       subtitle = "Register birth certificate and update household family registry",
     ),
     HrServiceItem(
-      id = "civil_data",
-      sector = HrSectorId.CIVIL_AFFAIRS,
-      title = "My Data & Address Update",
-      subtitle = "Review civil registry records and update national address",
+      id = "traffic_license",
+      sector = HrSectorId.TRAFFIC,
+      title = "Renew Driving License",
+      subtitle = "Renew driving license or manage authorized vehicle drivers (المرور)",
     ),
     HrServiceItem(
       id = "jawazat_iqama",
       sector = HrSectorId.PASSPORTS,
-      title = "Renew Resident Identity (Iqama)",
+      title = "Renew Resident ID",
       subtitle = "Renew Iqama validity and update residency card electronically (الجوازات)",
-      badge = "Active",
+      badge = "Popular",
     ),
     HrServiceItem(
-      id = "jawazat_exit",
-      sector = HrSectorId.PASSPORTS,
-      title = "Exit / Re-Entry & Final Exit Visa",
-      subtitle = "Issue, extend, or cancel exit/re-entry travel visas",
-      badge = "Popular",
+      id = "auth_services",
+      sector = HrSectorId.ABSHER_REPORTS,
+      title = "Authentication Services",
+      subtitle = "Approve digital signatures, electronic requests & SIM verification",
+      badge = "Instant",
+    ),
+    HrServiceItem(
+      id = "update_photo",
+      sector = HrSectorId.CIVIL_AFFAIRS,
+      title = "Update Resident Photo",
+      subtitle = "Submit updated biometric portrait for Resident ID (هوية مقيم)",
+    ),
+    HrServiceItem(
+      id = "minor_accident",
+      sector = HrSectorId.TRAFFIC,
+      title = "Report Minor Accident",
+      subtitle = "Report minor vehicle collision without injuries directly via Absher",
     ),
     HrServiceItem(
       id = "jawazat_passport",
       sector = HrSectorId.PASSPORTS,
-      title = "Passport Issuance & Travel Record",
-      subtitle = "Renew passport details and check international travel permissions",
+      title = "Update Passport Information",
+      subtitle = "Update passport number, issuing/expiry dates & travel records",
+    ),
+    HrServiceItem(
+      id = "jawazat_exit",
+      sector = HrSectorId.PASSPORTS,
+      title = "Exit / Re-Entry & Visit Visa",
+      subtitle = "Issue, extend, or cancel exit/re-entry and visit travel visas",
+      badge = "Popular",
     ),
     HrServiceItem(
       id = "traffic_violations",
       sector = HrSectorId.TRAFFIC,
       title = "Traffic Violations & Objections",
-      subtitle = "Check registered traffic fines, payment status, or submit an objection (المرور)",
+      subtitle = "Check registered traffic fines, payment status, or submit an objection",
       badge = "Instant",
     ),
     HrServiceItem(
@@ -233,10 +280,52 @@ val AllHrServicesCatalog: List<HrServiceItem> =
       subtitle = "Renew vehicle registration, inspection status, and insurance link",
     ),
     HrServiceItem(
-      id = "traffic_license",
-      sector = HrSectorId.TRAFFIC,
-      title = "Driving License & Vehicle Drivers",
-      subtitle = "Renew driving license or add an actual/authorized vehicle user",
+      id = "absher_tafweed",
+      sector = HrSectorId.ABSHER_REPORTS,
+      title = "Manage Authorizations",
+      subtitle = "Authorize trusted representatives for documents, vehicles & offices",
+    ),
+    HrServiceItem(
+      id = "doc_delivery",
+      sector = HrSectorId.ABSHER_REPORTS,
+      title = "Document Delivery",
+      subtitle = "Request postal delivery for issued passports & resident cards",
+    ),
+    HrServiceItem(
+      id = "visit_visa",
+      sector = HrSectorId.PASSPORTS,
+      title = "Manage Visit Visa",
+      subtitle = "Extend family or business visit visas and view entry status",
+    ),
+    HrServiceItem(
+      id = "activation_sites",
+      sector = HrSectorId.CIVIL_AFFAIRS,
+      title = "Absher Activation Sites",
+      subtitle = "Locate nearest self-service kiosk or Civil Affairs activation point",
+    ),
+    HrServiceItem(
+      id = "qabul_requests",
+      sector = HrSectorId.ABSHER_REPORTS,
+      title = "Manage Qabul Requests",
+      subtitle = "Review and confirm pending unified admissions (قبول) requests",
+    ),
+    HrServiceItem(
+      id = "birth_cert",
+      sector = HrSectorId.CIVIL_AFFAIRS,
+      title = "Birth Certificates Services",
+      subtitle = "Request printed or digital verified birth certificate copy",
+    ),
+    HrServiceItem(
+      id = "death_cert",
+      sector = HrSectorId.CIVIL_AFFAIRS,
+      title = "Death Certificates Services",
+      subtitle = "Request official electronic death certificate documentation",
+    ),
+    HrServiceItem(
+      id = "gov_payments",
+      sector = HrSectorId.ABSHER_REPORTS,
+      title = "Government Payments",
+      subtitle = "View SADAD payment fees, refunds & official receipt history",
     ),
     HrServiceItem(
       id = "family_dependents",
@@ -256,12 +345,6 @@ val AllHrServicesCatalog: List<HrServiceItem> =
       title = "Issue Official Absher Report",
       subtitle = "Generate verified electronic Absher report with reference QR code",
       badge = "Instant",
-    ),
-    HrServiceItem(
-      id = "absher_tafweed",
-      sector = HrSectorId.ABSHER_REPORTS,
-      title = "Digital Authorization (Tafweed)",
-      subtitle = "Authorize trusted representatives for documents, vehicles & offices",
     ),
   )
 
@@ -283,6 +366,15 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
 
   private val signedInIdFlow = MutableStateFlow<String?>(null)
   private var otpTimerJob: Job? = null
+
+  init {
+    viewModelScope.launch {
+      delay(900L)
+      if (_uiState.value.destination == PortalDestination.SPLASH) {
+        _uiState.update { it.copy(destination = PortalDestination.PRE_LOGIN) }
+      }
+    }
+  }
 
   val allEmployees: StateFlow<List<EmployeeEntity>> =
     repository.allEmployees.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -339,6 +431,38 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
       }
       .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+  // --- Pre-Login Navigation ---
+
+  fun onNavigateToLogin() {
+    _uiState.update {
+      it.copy(
+        destination = PortalDestination.LOGIN,
+        usernameError = null,
+        passwordError = null,
+      )
+    }
+  }
+
+  fun onBackToPreLogin() {
+    _uiState.update {
+      it.copy(
+        destination = PortalDestination.PRE_LOGIN,
+        usernameError = null,
+        passwordError = null,
+        isStayLoggedInDialogOpen = false,
+        pendingStayLoginEmpId = null,
+      )
+    }
+  }
+
+  fun onOpenNafathDialog() {
+    _uiState.update { it.copy(isNafathDialogOpen = true) }
+  }
+
+  fun onDismissNafathDialog() {
+    _uiState.update { it.copy(isNafathDialogOpen = false) }
+  }
+
   // --- Authentication & Local OTP ---
 
   fun onUsernameChange(value: String) {
@@ -386,20 +510,51 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
           isPasswordVisible = false,
           usernameError = null,
           passwordError = null,
+          isStayLoggedInDialogOpen = false,
+          pendingStayLoginEmpId = null,
         )
       }
       return
     }
 
-    // Employee authentication against Room database -> triggers Local OTP step
+    // Employee authentication against Room database -> triggers Stay Logged In confirm or Local OTP
     viewModelScope.launch {
       val employee = repository.authenticateEmployee(trimmedUser, current.password)
       if (employee == null) {
         _uiState.update { it.copy(passwordError = invalidCredentialsMsg) }
+      } else if (_uiState.value.doNotLogout) {
+        _uiState.update {
+          it.copy(
+            isStayLoggedInDialogOpen = true,
+            pendingStayLoginEmpId = employee.employeeId,
+            usernameError = null,
+            passwordError = null,
+          )
+        }
       } else {
         startLocalOtpChallenge(employee.employeeId)
       }
     }
+  }
+
+  fun onDismissStayLoggedInDialog() {
+    _uiState.update {
+      it.copy(
+        isStayLoggedInDialogOpen = false,
+        pendingStayLoginEmpId = null,
+      )
+    }
+  }
+
+  fun onConfirmStayLoggedIn() {
+    val empId = _uiState.value.pendingStayLoginEmpId ?: return
+    _uiState.update {
+      it.copy(
+        isStayLoggedInDialogOpen = false,
+        pendingStayLoginEmpId = null,
+      )
+    }
+    startLocalOtpChallenge(empId)
   }
 
   private fun startLocalOtpChallenge(employeeId: String) {
@@ -485,9 +640,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     signedInIdFlow.value = empId
     _uiState.update {
       it.copy(
-        destination = PortalDestination.HOME,
-        activeTab = PortalTab.HOME,
-        signedInUser = empId,
+        destination = PortalDestination.LOADING,
         pendingAuthEmployeeId = null,
         generatedOtp = "",
         otpInput = "",
@@ -495,6 +648,16 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         selectedServiceId = null,
         isViewAllOpen = false,
       )
+    }
+    viewModelScope.launch {
+      delay(650L)
+      _uiState.update {
+        it.copy(
+          destination = PortalDestination.HOME,
+          activeTab = PortalTab.HOME,
+          signedInUser = empId,
+        )
+      }
     }
   }
 
@@ -560,6 +723,12 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
             copyNumber = employee.copyNumber,
             photoPath = employee.photoPath,
             passportNumber = employee.passportNumber,
+            passportType = employee.passportType,
+            passportIssueDate = employee.passportIssueDate,
+            passportExpiryDate = employee.passportExpiryDate,
+            passportIssueCity = employee.passportIssueCity,
+            passportDeposit = employee.passportDeposit,
+            passportStatus = employee.passportStatus,
             borderNumber = employee.borderNumber,
             vehicleDetails = employee.vehicleDetails,
             trafficViolationsCount = employee.trafficViolationsCount.toString(),
@@ -651,7 +820,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
       }
       !form.isEditing && rawPass.isEmpty() -> {
         _uiState.update {
-          it.copy(employeeForm = form.copy(errorMessage = "Assign a password for this employee"))
+          it.copy(employeeForm = form.copy(errorMessage = "Assign a password for this user"))
         }
         return
       }
@@ -661,7 +830,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
       val existing = repository.getEmployee(empId)
       if (!form.isEditing && existing != null) {
         _uiState.update {
-          it.copy(employeeForm = form.copy(errorMessage = "An employee with this ID already exists"))
+          it.copy(employeeForm = form.copy(errorMessage = "A user with this ID already exists"))
         }
         return@launch
       }
@@ -701,6 +870,12 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
           copyNumber = form.copyNumber.trim().ifEmpty { "1" },
           photoPath = form.photoPath.trim(),
           passportNumber = form.passportNumber.trim(),
+          passportType = form.passportType.trim().ifEmpty { "Normal" },
+          passportIssueDate = form.passportIssueDate.trim().ifEmpty { "07/12/2023" },
+          passportExpiryDate = form.passportExpiryDate.trim().ifEmpty { "06/12/2033" },
+          passportIssueCity = form.passportIssueCity.trim().ifEmpty { form.nationality.trim().ifEmpty { "باكستان" } },
+          passportDeposit = form.passportDeposit.trim().ifEmpty { "SAR 0.00" },
+          passportStatus = form.passportStatus.trim().ifEmpty { "-" },
           borderNumber = form.borderNumber.trim(),
           vehicleDetails = form.vehicleDetails.trim(),
           trafficViolationsCount = form.trafficViolationsCount.trim().toIntOrNull()?.coerceAtLeast(0) ?: 0,
@@ -749,7 +924,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
-  // --- Employee Portal Navigation & Actions ---
+  // --- Absher Portal Navigation, Search & Modals ---
 
   fun onSelectTab(tab: PortalTab) {
     _uiState.update {
@@ -786,12 +961,41 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     _uiState.update { it.copy(serviceSearchQuery = query) }
   }
 
+  fun onFamilySearchChange(query: String) {
+    _uiState.update { it.copy(familySearchQuery = query) }
+  }
+
+  fun onWorkersSearchChange(query: String) {
+    _uiState.update { it.copy(workersSearchQuery = query) }
+  }
+
+  fun onOtherSearchChange(query: String) {
+    _uiState.update { it.copy(otherSearchQuery = query) }
+  }
+
   fun onToggleSector(sector: HrSectorId) {
     _uiState.update { it.copy(expandedSector = sector) }
   }
 
   fun onOpenHrService(service: HrServiceItem) {
     _uiState.update { it.copy(activeHrService = service, requestNotes = "") }
+  }
+
+  fun onOpenHrServiceById(serviceId: String) {
+    val item = AllHrServicesCatalog.firstOrNull { it.id == serviceId } ?: return
+    _uiState.update { it.copy(activeHrService = item, requestNotes = "") }
+  }
+
+  fun onOpenCustomServiceSheet(title: String, subtitle: String, sector: HrSectorId = HrSectorId.ABSHER_REPORTS) {
+    val item =
+      AllHrServicesCatalog.firstOrNull { it.title.equals(title, ignoreCase = true) }
+        ?: HrServiceItem(
+          id = title.lowercase().replace(" ", "_"),
+          sector = sector,
+          title = title,
+          subtitle = subtitle,
+        )
+    _uiState.update { it.copy(activeHrService = item, requestNotes = "") }
   }
 
   fun onDismissHrService() {
@@ -834,6 +1038,98 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         )
       }
     }
+  }
+
+  fun onOpenAppointmentsModal() {
+    _uiState.update { it.copy(isAppointmentsModalOpen = true) }
+  }
+
+  fun onDismissAppointmentsModal() {
+    _uiState.update { it.copy(isAppointmentsModalOpen = false, isBookAppointmentOpen = false) }
+  }
+
+  fun onOpenInquiriesModal(type: InquiryType = InquiryType.BORDER_NUMBER) {
+    _uiState.update {
+      it.copy(
+        isInquiriesModalOpen = true,
+        selectedInquiryType = type,
+        certificateVerifyResult = null,
+      )
+    }
+  }
+
+  fun onDismissInquiriesModal() {
+    _uiState.update { it.copy(isInquiriesModalOpen = false) }
+  }
+
+  fun onOpenRequestsModal() {
+    _uiState.update { it.copy(isRequestsModalOpen = true) }
+  }
+
+  fun onDismissRequestsModal() {
+    _uiState.update { it.copy(isRequestsModalOpen = false) }
+  }
+
+  fun onOpenSettings() {
+    _uiState.update { it.copy(isSettingsOpen = true) }
+  }
+
+  fun onDismissSettings() {
+    _uiState.update { it.copy(isSettingsOpen = false) }
+  }
+
+  fun onOpenNotificationsModal() {
+    _uiState.update { it.copy(isNotificationsModalOpen = true) }
+  }
+
+  fun onDismissNotificationsModal() {
+    _uiState.update { it.copy(isNotificationsModalOpen = false) }
+  }
+
+  fun onOpenSupportSheet() {
+    _uiState.update { it.copy(isSupportSheetOpen = true) }
+  }
+
+  fun onDismissSupportSheet() {
+    _uiState.update { it.copy(isSupportSheetOpen = false) }
+  }
+
+  fun onDismissImportantUpdates() {
+    _uiState.update { it.copy(isImportantUpdatesDismissed = true) }
+  }
+
+  fun onDismissPersonaliseSpace() {
+    _uiState.update { it.copy(isPersonaliseSpaceDismissed = true) }
+  }
+
+  fun onToggleBiometrics(enabled: Boolean) {
+    _uiState.update { it.copy(useBiometrics = enabled) }
+  }
+
+  fun onToggleBlurImages(enabled: Boolean) {
+    _uiState.update { it.copy(blurImages = enabled) }
+  }
+
+  fun onSelectLanguage(lang: String) {
+    _uiState.update {
+      it.copy(
+        appLanguage = lang,
+        snackbarMessage = "Language preference set to $lang",
+      )
+    }
+  }
+
+  fun onSelectCalendarType(cal: String) {
+    _uiState.update {
+      it.copy(
+        calendarType = cal,
+        snackbarMessage = "Calendar format set to $cal",
+      )
+    }
+  }
+
+  fun onShowSnackbar(message: String) {
+    _uiState.update { it.copy(snackbarMessage = message) }
   }
 
   fun onOpenBookAppointment() {
@@ -989,7 +1285,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     signedInIdFlow.value = null
     _uiState.update {
       it.copy(
-        destination = PortalDestination.LOGIN,
+        destination = PortalDestination.PRE_LOGIN,
         activeTab = PortalTab.HOME,
         signedInUser = null,
         pendingAuthEmployeeId = null,
@@ -998,10 +1294,18 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         username = "",
         password = "",
         isPasswordVisible = false,
+        isStayLoggedInDialogOpen = false,
+        pendingStayLoginEmpId = null,
         selectedServiceId = null,
         isViewAllOpen = false,
         activeHrService = null,
         isBookAppointmentOpen = false,
+        isAppointmentsModalOpen = false,
+        isInquiriesModalOpen = false,
+        isRequestsModalOpen = false,
+        isSettingsOpen = false,
+        isNotificationsModalOpen = false,
+        isSupportSheetOpen = false,
         employeeForm = EmployeeFormState(),
         previewCardEmployee = null,
       )

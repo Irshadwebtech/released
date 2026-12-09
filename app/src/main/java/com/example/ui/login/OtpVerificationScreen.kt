@@ -54,7 +54,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.core.content.ContextCompat
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -62,12 +61,17 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.example.R
+import com.example.ui.theme.AbsherDarkBg
+import com.example.ui.theme.AbsherDarkBorder
+import com.example.ui.theme.AbsherDarkCard
+import com.example.ui.theme.AbsherHeaderGreen
+import com.example.ui.theme.AbsherMintAccent
+import com.example.ui.theme.AbsherTextPrimary
+import com.example.ui.theme.AbsherTextSecondary
 import com.example.ui.theme.PortalEmerald
 import com.example.ui.theme.PortalErrorRed
-import com.example.ui.theme.PortalFieldBorder
-import com.example.ui.theme.PortalTextPrimary
-import com.example.ui.theme.PortalTextSecondary
 
 @Composable
 fun OtpVerificationScreen(
@@ -111,7 +115,7 @@ fun OtpVerificationScreen(
     modifier =
       modifier
         .fillMaxSize()
-        .background(Color.White)
+        .background(AbsherDarkBg)
         .windowInsetsPadding(WindowInsets.safeDrawing),
     contentAlignment = Alignment.TopCenter,
   ) {
@@ -134,77 +138,37 @@ fun OtpVerificationScreen(
           Icon(
             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
             contentDescription = stringResource(R.string.cd_back_button),
-            tint = PortalEmerald,
-            modifier = Modifier.size(26.dp),
+            tint = Color.White,
+            modifier = Modifier.size(24.dp),
           )
         }
       }
 
-      Spacer(modifier = Modifier.height(8.dp))
+      Spacer(modifier = Modifier.height(6.dp))
 
-      HrPortalBrandLogo()
-
-      Spacer(modifier = Modifier.height(28.dp))
-
-      Text(
-        text = stringResource(R.string.otp_title),
-        style = MaterialTheme.typography.headlineMedium,
-        color = PortalTextPrimary,
-        textAlign = TextAlign.Center,
-      )
-
-      Spacer(modifier = Modifier.height(8.dp))
-
-      Text(
-        text = stringResource(R.string.otp_subtitle, employeeId),
-        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.5.sp),
-        color = PortalTextSecondary,
-        textAlign = TextAlign.Center,
-      )
-
-      Spacer(modifier = Modifier.height(18.dp))
-
-      // Local in-app OTP notification banner
-      Row(
-        modifier =
-          Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFFEBF7F0))
-            .border(1.dp, PortalEmerald.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
-            .padding(horizontal = 14.dp, vertical = 10.dp)
-            .testTag("local_otp_banner"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-      ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-          Icon(
-            imageVector = Icons.Filled.NotificationsActive,
-            contentDescription = null,
-            tint = PortalEmerald,
-            modifier = Modifier.size(20.dp),
-          )
-          Spacer(modifier = Modifier.width(10.dp))
-          Text(
-            text = stringResource(R.string.otp_local_banner, generatedOtp),
-            style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
-            color = PortalTextPrimary,
-          )
-        }
-        TextButton(
-          onClick = onAutofillClick,
-          modifier = Modifier.testTag("otp_autofill_button"),
-        ) {
-          Text(
-            text = stringResource(R.string.otp_autofill),
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-            color = PortalEmerald,
-          )
-        }
-      }
+      HrPortalBrandLogo(tintColor = Color.White, compact = false)
 
       Spacer(modifier = Modifier.height(26.dp))
 
-      // 4-digit OTP box input
+      Text(
+        text = stringResource(R.string.otp_title),
+        style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp, fontWeight = FontWeight.Bold),
+        color = AbsherTextPrimary,
+        textAlign = TextAlign.Center,
+      )
+
+      Spacer(modifier = Modifier.height(10.dp))
+
+      Text(
+        text = stringResource(R.string.otp_subtitle, employeeId),
+        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.5.sp, lineHeight = 20.sp),
+        color = AbsherTextSecondary,
+        textAlign = TextAlign.Center,
+      )
+
+      Spacer(modifier = Modifier.height(22.dp))
+
+      // 4-digit OTP box input matching Absher dark verification screen (01:11)
       Box(
         modifier = Modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center,
@@ -217,7 +181,7 @@ fun OtpVerificationScreen(
           keyboardActions = KeyboardActions(onDone = { onVerifyClick() }),
           modifier =
             Modifier.focusRequester(focusRequester)
-              .size(width = 240.dp, height = 58.dp)
+              .size(width = 276.dp, height = 66.dp)
               .alpha(0.01f)
               .testTag("otp_hidden_input"),
         )
@@ -233,16 +197,16 @@ fun OtpVerificationScreen(
             val borderColor =
               when {
                 otpError != null -> PortalErrorRed
-                isFocusedSlot || digit.isNotEmpty() -> PortalEmerald
-                else -> PortalFieldBorder
+                isFocusedSlot || digit.isNotEmpty() -> AbsherMintAccent
+                else -> AbsherDarkBorder
               }
             Box(
               modifier =
-                Modifier.size(width = 54.dp, height = 58.dp)
+                Modifier.size(width = 60.dp, height = 64.dp)
                   .clip(RoundedCornerShape(12.dp))
-                  .background(Color.White)
+                  .background(AbsherDarkCard)
                   .border(
-                    width = if (isFocusedSlot || otpError != null) 1.8.dp else 1.dp,
+                    width = if (isFocusedSlot || otpError != null) 1.6.dp else 1.2.dp,
                     color = borderColor,
                     shape = RoundedCornerShape(12.dp),
                   ),
@@ -252,13 +216,53 @@ fun OtpVerificationScreen(
                 text = digit,
                 style =
                   MaterialTheme.typography.headlineMedium.copy(
-                    fontSize = 24.sp,
+                    fontSize = 25.sp,
                     fontWeight = FontWeight.Bold,
                   ),
-                color = PortalTextPrimary,
+                color = AbsherTextPrimary,
               )
             }
           }
+        }
+      }
+
+      Spacer(modifier = Modifier.height(18.dp))
+
+      // Local OTP notification banner (allows quick copy/autofill)
+      Row(
+        modifier =
+          Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(AbsherHeaderGreen.copy(alpha = 0.25f))
+            .border(1.dp, AbsherMintAccent.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .testTag("local_otp_banner"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+      ) {
+        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+          Icon(
+            imageVector = Icons.Filled.NotificationsActive,
+            contentDescription = null,
+            tint = AbsherMintAccent,
+            modifier = Modifier.size(20.dp),
+          )
+          Spacer(modifier = Modifier.width(10.dp))
+          Text(
+            text = stringResource(R.string.otp_local_banner, generatedOtp),
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = 13.5.sp),
+            color = AbsherTextPrimary,
+          )
+        }
+        TextButton(
+          onClick = onAutofillClick,
+          modifier = Modifier.testTag("otp_autofill_button"),
+        ) {
+          Text(
+            text = stringResource(R.string.otp_autofill),
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+            color = AbsherMintAccent,
+          )
         }
       }
 
@@ -272,7 +276,7 @@ fun OtpVerificationScreen(
         )
       }
 
-      Spacer(modifier = Modifier.height(28.dp))
+      Spacer(modifier = Modifier.height(26.dp))
 
       Button(
         onClick = onVerifyClick,
@@ -287,7 +291,7 @@ fun OtpVerificationScreen(
       ) {
         Text(
           text = stringResource(R.string.action_verify_otp),
-          style = MaterialTheme.typography.labelLarge,
+          style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp),
         )
       }
 
@@ -297,7 +301,7 @@ fun OtpVerificationScreen(
         Text(
           text = stringResource(R.string.otp_resend_in, secondsRemaining),
           style = MaterialTheme.typography.bodyMedium,
-          color = PortalTextSecondary,
+          color = AbsherTextSecondary,
         )
       } else {
         TextButton(
@@ -307,7 +311,7 @@ fun OtpVerificationScreen(
           Text(
             text = stringResource(R.string.otp_resend_now),
             style = MaterialTheme.typography.titleMedium,
-            color = PortalEmerald,
+            color = AbsherMintAccent,
           )
         }
       }

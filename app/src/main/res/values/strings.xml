@@ -4,42 +4,52 @@
     <string name="cd_brand_logo">Absher logo</string>
     <string name="cd_info_icon">Information</string>
     <string name="cd_toggle_password_visibility">Toggle password visibility</string>
-    <string name="cd_sign_out">Sign out</string>
+    <string name="cd_sign_out">Log Out</string>
     <string name="cd_search">Search services</string>
-    <string name="cd_qr_code">Digital employee QR code</string>
+    <string name="cd_qr_code">Digital resident QR code</string>
+    <string name="cd_settings">Settings</string>
+    <string name="cd_notifications">Notifications</string>
 
-    <!-- Navigation Tabs (Absher-mirrored structure) -->
+    <!-- Genuine 5-Tab Bottom Navigation -->
     <string name="nav_home">Home</string>
-    <string name="nav_services">My Services</string>
-    <string name="nav_appointments">Appointments</string>
-    <string name="nav_inquiries">Inquiries</string>
+    <string name="nav_services">Services</string>
+    <string name="nav_family">Family</string>
+    <string name="nav_workers">Workers</string>
+    <string name="nav_other">Other</string>
 
-    <!-- Login Screen -->
-    <string name="login_title">Login to Absher</string>
-    <string name="label_username_or_id">Username or ID number</string>
-    <string name="placeholder_username_or_id">Enter username or ID number</string>
+    <!-- Pre-Login & Login Screen -->
+    <string name="prelogin_hero_title">Absher E-Services 24/7</string>
+    <string name="action_login_cta">Log In</string>
+    <string name="action_login_nafath">Log In with Nafath</string>
+    <string name="section_public_services">Public Services</string>
+    <string name="action_see_all">See All</string>
+    <string name="footer_nic">Powered by National Information Center</string>
+
+    <string name="login_title">Log In to Absher</string>
+    <string name="label_username_or_id">Username or ID Number</string>
+    <string name="placeholder_username_or_id">Enter Username or ID Number</string>
     <string name="label_password">Password</string>
-    <string name="placeholder_password">Enter password</string>
-    <string name="label_do_not_logout">Do not logout</string>
+    <string name="placeholder_password">Enter Password</string>
+    <string name="label_do_not_logout">Keep me logged in</string>
     <string name="info_app_lock_notice">Enable app lock through your phone settings to activate this option</string>
-    <string name="action_login">LOGIN</string>
-    <string name="action_forgot_password">Forgot password</string>
+    <string name="action_login">Log In</string>
+    <string name="action_forgot_password">Forgot Password</string>
     <string name="error_empty_username">Please enter your username or ID number</string>
     <string name="error_empty_password">Please enter your password</string>
     <string name="error_invalid_credentials">Invalid username or password. Please check your credentials.</string>
     <string name="forgot_password_title">Reset Password</string>
-    <string name="forgot_password_message">Enter your registered Employee ID or work email to contact HR Administration for a password reset.</string>
-    <string name="forgot_password_hint">Employee ID or work email</string>
+    <string name="forgot_password_message">Enter your registered ID Number or email to request a password reset from Administration.</string>
+    <string name="forgot_password_hint">ID Number or email</string>
     <string name="action_send_reset">Send Request</string>
     <string name="action_cancel">Cancel</string>
-    <string name="reset_request_sent">Password reset request submitted to HR Administration.</string>
+    <string name="reset_request_sent">Password reset request submitted to Administration.</string>
 
     <!-- Local OTP Screen -->
-    <string name="otp_title">Verification Code</string>
-    <string name="otp_subtitle">Enter the 4-digit local verification code sent for Employee %1$s</string>
-    <string name="otp_local_banner">Local OTP Code: %1$s</string>
+    <string name="otp_title">Your Verification</string>
+    <string name="otp_subtitle">Please enter the code received on your mobile\nfor ID %1$s via Local OTP</string>
+    <string name="otp_local_banner">Verification code %1$s for login to ABSHER app</string>
     <string name="otp_autofill">Auto-fill</string>
-    <string name="action_verify_otp">VERIFY</string>
+    <string name="action_verify_otp">Verify</string>
     <string name="otp_resend_in">Resend code in %1$ds</string>
     <string name="otp_resend_now">Resend code</string>
     <string name="error_invalid_otp">Invalid verification code. Please try again.</string>
@@ -47,21 +57,21 @@
 
     <!-- Super Admin Dashboard (shown only after AD login) -->
     <string name="admin_title">Super Admin Dashboard</string>
-    <string name="admin_subtitle">Manage employee accounts, passwords &amp; digital ID cards</string>
-    <string name="admin_add_employee">+ Add Employee &amp; ID Card</string>
-    <string name="admin_tab_employees">Employees</string>
+    <string name="admin_subtitle">Manage user accounts, passwords &amp; digital ID cards</string>
+    <string name="admin_add_employee">+ Add User &amp; Resident ID</string>
+    <string name="admin_tab_employees">Users</string>
     <string name="admin_tab_requests">Requests</string>
-    <string name="admin_empty_employees">No employees created yet. Tap \"+ Add Employee &amp; ID Card\" to add user data, ID card details, and assign a password.</string>
-    <string name="admin_empty_requests">No employee service requests submitted yet.</string>
+    <string name="admin_empty_employees">No users created yet. Tap \"+ Add User &amp; Resident ID\" to add user data, ID card details, and assign a password.</string>
+    <string name="admin_empty_requests">No user service requests submitted yet.</string>
     <string name="admin_search_hint">Search by name, ID or card number...</string>
-    <string name="admin_save_employee">Save Employee</string>
-    <string name="admin_employee_saved">Employee saved: %1$s</string>
-    <string name="admin_employee_deleted">Employee removed</string>
+    <string name="admin_save_employee">Save User Profile</string>
+    <string name="admin_employee_saved">User saved: %1$s</string>
+    <string name="admin_employee_deleted">User removed</string>
     <string name="admin_request_updated">Request marked as %1$s</string>
 
     <!-- Home Dashboard -->
-    <string name="landing_hero_subtitle">Services available 24/7\nthroughout\nthe week</string>
-    <string name="home_signed_in_badge">Signed in: %1$s</string>
+    <string name="landing_hero_subtitle">Absher E-Services 24/7</string>
+    <string name="home_signed_in_badge">ID No.: %1$s</string>
     <string name="home_status_active">Active</string>
     <string name="section_dashboard_summary">My Dashboard</string>
     <string name="metric_leave_balance">Leave Balance</string>
@@ -72,36 +82,36 @@
     <string name="section_quick_access">Quick Access</string>
     <string name="section_general_services">General Services</string>
     <string name="section_most_used">Most Used Services</string>
-    <string name="action_view_all">View All</string>
+    <string name="action_view_all">See All</string>
     <string name="service_auth_title">Authentication\nServices</string>
     <string name="service_auth_desc">Verify electronic requests, approve digital signatures, and manage local OTP security.</string>
     <string name="service_docs_title">View Digital\nDocuments</string>
     <string name="service_docs_desc">Display your official digital Resident Identity (هوية مقيم) and verified documents anytime.</string>
-    <string name="service_card_title">Digital Resident\nCard</string>
+    <string name="service_card_title">Resident ID\nCard</string>
     <string name="service_card_desc">Present your official Arabic Resident Identity card with instant QR and barcode verification.</string>
     <string name="service_identity_title">Manage Digital\nIdentity</string>
     <string name="service_identity_desc">Review your registered digital profile, work location, employer details, and security preferences.</string>
-    <string name="service_leave_title">Vehicles &amp; Traffic</string>
-    <string name="service_leave_desc">Renew vehicle registration, check traffic violations, and manage authorized drivers.</string>
+    <string name="service_leave_title">My Vehicles</string>
+    <string name="service_leave_desc">View details, renew documents, report accidents, and check traffic violations.</string>
     <string name="service_payroll_title">Absher Reports</string>
     <string name="service_payroll_desc">Issue official verified electronic Absher reports and document authorizations.</string>
-    <string name="footer_powered_by">Powered by Absher\nAll rights reserved © 2026</string>
+    <string name="footer_powered_by">Powered by National Information Center\nAll rights reserved © 2026</string>
     <string name="action_done">Done</string>
     <string name="action_close">Close</string>
     <string name="action_submit_request">Submit Request</string>
-    <string name="all_services_sheet_title">All General Services</string>
+    <string name="all_services_sheet_title">All Services</string>
 
     <!-- My Services Directory -->
     <string name="services_header_title">My Services</string>
-    <string name="services_header_subtitle">Select an Absher sector to access e-services</string>
-    <string name="services_search_placeholder">Search Absher e-services...</string>
+    <string name="services_header_subtitle">Select an Absher service to proceed</string>
+    <string name="services_search_placeholder">Search by Service...</string>
     <string name="services_empty_search">No matching Absher services found.</string>
     <string name="request_notes_label">Request Notes (Optional)</string>
     <string name="request_notes_hint">Add passport, vehicle, or reference details</string>
     <string name="request_submitted_msg">Request submitted for %1$s</string>
 
     <!-- Appointments -->
-    <string name="appointments_header_title">Appointments</string>
+    <string name="appointments_header_title">Manage Appointments</string>
     <string name="appointments_header_subtitle">Book and manage Civil Affairs, Jawazat &amp; Traffic visits</string>
     <string name="action_book_appointment">Book New Appointment</string>
     <string name="appointments_empty">No upcoming Absher appointments scheduled.</string>
@@ -112,15 +122,15 @@
     <string name="label_time_slot">Preferred Time Slot</string>
     <string name="label_confirm_booking">Confirm Booking</string>
 
-    <!-- Inquiries & Profile -->
-    <string name="inquiries_header_title">Inquiries &amp; Profile</string>
+    <!-- Inquiries & Other Services -->
+    <string name="inquiries_header_title">Border Number &amp; Public Inquiries</string>
     <string name="inquiries_header_subtitle">Public inquiries, residency validity &amp; request status</string>
-    <string name="section_my_profile">Resident Profile</string>
+    <string name="section_my_profile">My Profile</string>
     <string name="section_quick_inquiries">Public Inquiries &amp; Verifications</string>
-    <string name="section_my_requests">My Submitted Requests</string>
-    <string name="section_support">Help &amp; Policies</string>
+    <string name="section_my_requests">Resident ID Requests</string>
+    <string name="section_support">Support</string>
     <string name="verify_cert_title">Absher Public Inquiry</string>
     <string name="verify_cert_hint">Enter ID, violation, or report code</string>
     <string name="action_verify">Check Status</string>
-    <string name="action_sign_out">Sign Out</string>
+    <string name="action_sign_out">Log Out</string>
 </resources>

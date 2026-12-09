@@ -602,7 +602,7 @@ fun SuperAdminScreen(
           onValueChange = { value -> onUpdateEmployeeForm { it.copy(fullName = value) } },
           singleLine = true,
           label = { Text("English Full Name *") },
-          placeholder = { Text("e.g. MUHAMMAD QAISAR AFRIDI") },
+          placeholder = { Text("e.g. TARIQ SALMAN ALHARBI") },
           modifier = Modifier.fillMaxWidth().testTag("admin_form_full_name"),
         )
         Spacer(modifier = Modifier.height(10.dp))
@@ -612,7 +612,7 @@ fun SuperAdminScreen(
           onValueChange = { value -> onUpdateEmployeeForm { it.copy(arabicName = value) } },
           singleLine = true,
           label = { Text("Arabic Name (الاسم بالعربية)") },
-          placeholder = { Text("مثال: محمد قيسر أفريدي") },
+          placeholder = { Text("مثال: طارق سلمان الحربي") },
           modifier = Modifier.fillMaxWidth().testTag("admin_form_arabic_name"),
         )
         Spacer(modifier = Modifier.height(10.dp))
@@ -753,8 +753,68 @@ fun SuperAdminScreen(
             onValueChange = { value -> onUpdateEmployeeForm { it.copy(passportNumber = value) } },
             singleLine = true,
             label = { Text("Passport No (رقم الجواز)") },
-            placeholder = { Text("e.g. AB1234567") },
+            placeholder = { Text("e.g. BG1524761") },
             modifier = Modifier.weight(1f).testTag("admin_form_passport"),
+          )
+          OutlinedTextField(
+            value = employeeForm.passportType,
+            onValueChange = { value -> onUpdateEmployeeForm { it.copy(passportType = value) } },
+            singleLine = true,
+            label = { Text("Passport Type") },
+            placeholder = { Text("Normal") },
+            modifier = Modifier.weight(0.8f).testTag("admin_form_passport_type"),
+          )
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+          OutlinedTextField(
+            value = employeeForm.passportIssueDate,
+            onValueChange = { value -> onUpdateEmployeeForm { it.copy(passportIssueDate = value) } },
+            singleLine = true,
+            label = { Text("Passport Issue Date") },
+            placeholder = { Text("07/12/2023") },
+            modifier = Modifier.weight(1f).testTag("admin_form_passport_issue_date"),
+          )
+          OutlinedTextField(
+            value = employeeForm.passportExpiryDate,
+            onValueChange = { value -> onUpdateEmployeeForm { it.copy(passportExpiryDate = value) } },
+            singleLine = true,
+            label = { Text("Passport Expiry Date") },
+            placeholder = { Text("06/12/2033") },
+            modifier = Modifier.weight(1f).testTag("admin_form_passport_expiry_date"),
+          )
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+          OutlinedTextField(
+            value = employeeForm.passportIssueCity,
+            onValueChange = { value -> onUpdateEmployeeForm { it.copy(passportIssueCity = value) } },
+            singleLine = true,
+            label = { Text("Issuing City") },
+            placeholder = { Text("باكستان") },
+            modifier = Modifier.weight(1f),
+          )
+          OutlinedTextField(
+            value = employeeForm.passportDeposit,
+            onValueChange = { value -> onUpdateEmployeeForm { it.copy(passportDeposit = value) } },
+            singleLine = true,
+            label = { Text("Amount Deposit") },
+            placeholder = { Text("SAR 0.00") },
+            modifier = Modifier.weight(1f),
+          )
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+          OutlinedTextField(
+            value = employeeForm.passportStatus,
+            onValueChange = { value -> onUpdateEmployeeForm { it.copy(passportStatus = value) } },
+            singleLine = true,
+            label = { Text("Passport Status") },
+            placeholder = { Text("-") },
+            modifier = Modifier.weight(0.8f),
           )
           OutlinedTextField(
             value = employeeForm.borderNumber,
@@ -762,7 +822,7 @@ fun SuperAdminScreen(
             singleLine = true,
             label = { Text("Border No (رقم الحدود)") },
             placeholder = { Text("e.g. 3045123456") },
-            modifier = Modifier.weight(1f).testTag("admin_form_border_number"),
+            modifier = Modifier.weight(1.2f).testTag("admin_form_border_number"),
           )
         }
         Spacer(modifier = Modifier.height(10.dp))

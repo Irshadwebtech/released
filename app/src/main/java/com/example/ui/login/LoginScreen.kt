@@ -1,7 +1,6 @@
 package com.example.ui.login
 
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -36,21 +35,26 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.PersonSearch
+import androidx.compose.material.icons.filled.ManageAccounts
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.PersonSearch
+import androidx.compose.material.icons.outlined.ManageAccounts
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -61,6 +65,7 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -90,6 +95,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -98,18 +104,32 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.R
 import com.example.data.local.EmployeeEntity
 import com.example.ui.admin.SuperAdminScreen
-import com.example.ui.appointments.AppointmentsScreen
-import com.example.ui.inquiries.InquiriesScreen
+import com.example.ui.appointments.ManageAppointmentsDialog
+import com.example.ui.inquiries.PublicInquiriesDialog
+import com.example.ui.inquiries.ResidentRequestsDialog
+import com.example.ui.landing.AbsherSettingsDialog
 import com.example.ui.landing.LandingScreen
+import com.example.ui.landing.NotificationsModalSheet
+import com.example.ui.landing.SupportCenterSheet
+import com.example.ui.services.FamilyTabScreen
+import com.example.ui.services.OtherServicesScreen
+import com.example.ui.services.ServiceRequestBottomSheet
 import com.example.ui.services.ServicesScreen
+import com.example.ui.services.WorkersTabScreen
+import com.example.ui.theme.AbsherDarkBg
+import com.example.ui.theme.AbsherDarkBorder
+import com.example.ui.theme.AbsherDarkCard
+import com.example.ui.theme.AbsherDarkNavBar
+import com.example.ui.theme.AbsherEmeraldBright
+import com.example.ui.theme.AbsherHeaderGreen
+import com.example.ui.theme.AbsherInfoBadgeBlue
+import com.example.ui.theme.AbsherMintAccent
+import com.example.ui.theme.AbsherTextMuted
+import com.example.ui.theme.AbsherTextPrimary
+import com.example.ui.theme.AbsherTextSecondary
 import com.example.ui.theme.HRPortalTheme
 import com.example.ui.theme.PortalEmerald
 import com.example.ui.theme.PortalErrorRed
-import com.example.ui.theme.PortalFieldBorder
-import com.example.ui.theme.PortalInfoBlue
-import com.example.ui.theme.PortalTextMuted
-import com.example.ui.theme.PortalTextPrimary
-import com.example.ui.theme.PortalTextSecondary
 
 @Composable
 fun HRPortalRoute(loginViewModel: LoginViewModel = viewModel()) {
@@ -121,7 +141,6 @@ fun HRPortalRoute(loginViewModel: LoginViewModel = viewModel()) {
   val employeeAppointments by loginViewModel.employeeAppointments.collectAsStateWithLifecycle()
 
   val snackbarHostState = remember { SnackbarHostState() }
-  val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
 
   val emptyUsernameError = stringResource(R.string.error_empty_username)
   val emptyPasswordError = stringResource(R.string.error_empty_password)
@@ -145,15 +164,43 @@ fun HRPortalRoute(loginViewModel: LoginViewModel = viewModel()) {
     modifier = Modifier.fillMaxSize(),
   ) { destination ->
     when (destination) {
-      PortalDestination.LOGIN -> {
+      PortalDestination.SPLASH -> {
+        AbsherSplashScreen(subtitle = "ABSHER", showWordmarkBottom = true)
+      }
+      PortalDestination.PRE_LOGIN -> {
         Scaffold(
-          containerColor = MaterialTheme.colorScheme.background,
+          containerColor = AbsherDarkBg,
+          contentWindowInsets = WindowInsets(0, 0, 0, 0),
+          snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        ) { innerPadding ->
+          PreLoginScreen(
+            isNafathDialogOpen = uiState.isNafathDialogOpen,
+            onLoginClick = loginViewModel::onNavigateToLogin,
+            onNafathClick = loginViewModel::onOpenNafathDialog,
+            onDismissNafathDialog = loginViewModel::onDismissNafathDialog,
+            onPublicServiceClick = {
+              loginViewModel.onShowSnackbar("Please log in with your Absher ID to access $it")
+              loginViewModel.onNavigateToLogin()
+            },
+            onSeeAllPublicClick = {
+              loginViewModel.onOpenInquiriesModal(InquiryType.BORDER_NUMBER)
+            },
+            onSettingsClick = loginViewModel::onOpenSettings,
+            onNotificationsClick = loginViewModel::onOpenNotificationsModal,
+            modifier = Modifier.padding(innerPadding),
+          )
+        }
+      }
+      PortalDestination.LOGIN -> {
+        BackHandler { loginViewModel.onBackToPreLogin() }
+        Scaffold(
+          containerColor = AbsherDarkBg,
           contentWindowInsets = WindowInsets(0, 0, 0, 0),
           snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         ) { innerPadding ->
           LoginScreen(
             uiState = uiState,
-            onBackClick = { backDispatcher?.onBackPressed() },
+            onBackClick = loginViewModel::onBackToPreLogin,
             onUsernameChange = loginViewModel::onUsernameChange,
             onPasswordChange = loginViewModel::onPasswordChange,
             onToggleDoNotLogout = loginViewModel::onToggleDoNotLogout,
@@ -172,7 +219,7 @@ fun HRPortalRoute(loginViewModel: LoginViewModel = viewModel()) {
       }
       PortalDestination.OTP_VERIFY -> {
         Scaffold(
-          containerColor = MaterialTheme.colorScheme.background,
+          containerColor = AbsherDarkBg,
           contentWindowInsets = WindowInsets(0, 0, 0, 0),
           snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         ) { innerPadding ->
@@ -193,6 +240,9 @@ fun HRPortalRoute(loginViewModel: LoginViewModel = viewModel()) {
             modifier = Modifier.padding(innerPadding),
           )
         }
+      }
+      PortalDestination.LOADING -> {
+        AbsherSplashScreen(subtitle = "Loading Information", showWordmarkBottom = false)
       }
       PortalDestination.HOME -> {
         PortalAuthenticatedWorkspace(
@@ -240,12 +290,94 @@ fun HRPortalRoute(loginViewModel: LoginViewModel = viewModel()) {
     }
   }
 
+  if (uiState.isStayLoggedInDialogOpen) {
+    AlertDialog(
+      onDismissRequest = loginViewModel::onDismissStayLoggedInDialog,
+      containerColor = AbsherDarkCard,
+      title = {
+        Text(
+          text = "Stay Logged In",
+          style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp, fontWeight = FontWeight.Bold),
+          color = AbsherTextPrimary,
+        )
+      },
+      text = {
+        Text(
+          text = "By logging in now, you accept you'll stay logged in and won't need to enter credentials every time. You can log out in Settings at any time.",
+          style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
+          color = AbsherTextSecondary,
+        )
+      },
+      confirmButton = {
+        TextButton(
+          onClick = loginViewModel::onConfirmStayLoggedIn,
+          modifier = Modifier.testTag("confirm_stay_logged_in"),
+        ) {
+          Text(
+            text = "Stay Logged In",
+            color = AbsherMintAccent,
+            style = MaterialTheme.typography.labelLarge,
+          )
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = loginViewModel::onDismissStayLoggedInDialog) {
+          Text(
+            text = stringResource(R.string.action_cancel),
+            color = AbsherTextSecondary,
+          )
+        }
+      },
+    )
+  }
+
   if (uiState.isForgotPasswordDialogOpen) {
     ForgotPasswordDialog(
       input = uiState.forgotPasswordInput,
       onInputChange = loginViewModel::onForgotPasswordInputChange,
       onDismiss = loginViewModel::onDismissForgotPassword,
       onSubmit = { loginViewModel.onSubmitForgotPassword(resetSentMessage) },
+    )
+  }
+
+  if (uiState.isSettingsOpen && uiState.destination != PortalDestination.HOME) {
+    AbsherSettingsDialog(
+      employee = null,
+      fallbackEmployeeId = "",
+      isGuestMode = true,
+      useBiometrics = uiState.useBiometrics,
+      blurImages = uiState.blurImages,
+      appLanguage = uiState.appLanguage,
+      calendarType = uiState.calendarType,
+      onDismiss = loginViewModel::onDismissSettings,
+      onOpenProfile = {},
+      onToggleBiometrics = loginViewModel::onToggleBiometrics,
+      onToggleBlurImages = loginViewModel::onToggleBlurImages,
+      onSelectLanguage = loginViewModel::onSelectLanguage,
+      onSelectCalendarType = loginViewModel::onSelectCalendarType,
+      onInfoMessage = loginViewModel::onShowSnackbar,
+      onLogOutClick = loginViewModel::onDismissSettings,
+    )
+  }
+
+  if (uiState.isNotificationsModalOpen && uiState.destination != PortalDestination.HOME) {
+    NotificationsModalSheet(
+      employee = null,
+      onDismiss = loginViewModel::onDismissNotificationsModal,
+    )
+  }
+
+  if (uiState.isInquiriesModalOpen && uiState.destination != PortalDestination.HOME) {
+    PublicInquiriesDialog(
+      employeeId = "",
+      employee = null,
+      selectedInquiryType = uiState.selectedInquiryType,
+      verifyInput = uiState.certificateVerifyInput,
+      verifyResult = uiState.certificateVerifyResult,
+      onSelectInquiryType = loginViewModel::onSelectInquiryType,
+      onVerifyInputChange = loginViewModel::onCertificateVerifyInputChange,
+      onVerifyClick = loginViewModel::onVerifyCertificate,
+      onDismiss = loginViewModel::onDismissInquiriesModal,
     )
   }
 }
@@ -263,37 +395,48 @@ private fun PortalAuthenticatedWorkspace(
     BackHandler { loginViewModel.onSelectTab(PortalTab.HOME) }
   }
 
+  var isProfileModalOpen by remember { mutableStateOf(false) }
+
   val navItems =
     listOf(
       Triple(PortalTab.HOME, R.string.nav_home, Pair(Icons.Filled.Home, Icons.Outlined.Home)),
+      Triple(PortalTab.SERVICES, R.string.nav_services, Pair(Icons.Filled.Person, Icons.Outlined.Person)),
+      Triple(PortalTab.FAMILY, R.string.nav_family, Pair(Icons.Filled.Groups, Icons.Outlined.Groups)),
       Triple(
-        PortalTab.SERVICES,
-        R.string.nav_services,
-        Pair(Icons.Filled.GridView, Icons.Outlined.GridView),
+        PortalTab.WORKERS,
+        R.string.nav_workers,
+        Pair(Icons.Filled.ManageAccounts, Icons.Outlined.ManageAccounts),
       ),
-      Triple(
-        PortalTab.APPOINTMENTS,
-        R.string.nav_appointments,
-        Pair(Icons.Filled.CalendarMonth, Icons.Outlined.CalendarMonth),
-      ),
-      Triple(
-        PortalTab.INQUIRIES,
-        R.string.nav_inquiries,
-        Pair(Icons.Filled.PersonSearch, Icons.Outlined.PersonSearch),
-      ),
+      Triple(PortalTab.OTHER, R.string.nav_other, Pair(Icons.Filled.GridView, Icons.Outlined.GridView)),
     )
 
   BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
     val useNavRail = maxWidth >= 600.dp
 
     Scaffold(
-      containerColor = MaterialTheme.colorScheme.background,
+      containerColor = AbsherDarkBg,
       contentWindowInsets = WindowInsets(0, 0, 0, 0),
       snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+      floatingActionButton = {
+        FloatingActionButton(
+          onClick = loginViewModel::onOpenSupportSheet,
+          shape = RoundedCornerShape(18.dp),
+          containerColor = AbsherMintAccent,
+          contentColor = Color(0xFF0E291A),
+          elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp),
+          modifier = Modifier.testTag("absher_support_fab"),
+        ) {
+          Icon(
+            imageVector = Icons.AutoMirrored.Outlined.Chat,
+            contentDescription = "Support Assistant",
+            modifier = Modifier.size(24.dp),
+          )
+        }
+      },
       bottomBar = {
         if (!useNavRail) {
           NavigationBar(
-            containerColor = Color.White,
+            containerColor = AbsherDarkNavBar,
             tonalElevation = 4.dp,
             windowInsets = WindowInsets.navigationBars,
           ) {
@@ -313,19 +456,20 @@ private fun PortalAuthenticatedWorkspace(
                     text = stringResource(labelRes),
                     style =
                       MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 11.5.sp,
+                        fontSize = 11.sp,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                       ),
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                   )
                 },
                 colors =
                   NavigationBarItemDefaults.colors(
-                    selectedIconColor = PortalEmerald,
-                    selectedTextColor = PortalEmerald,
-                    indicatorColor = Color(0xFFEBF7F0),
-                    unselectedIconColor = PortalTextMuted,
-                    unselectedTextColor = PortalTextMuted,
+                    selectedIconColor = AbsherMintAccent,
+                    selectedTextColor = AbsherMintAccent,
+                    indicatorColor = AbsherHeaderGreen.copy(alpha = 0.45f),
+                    unselectedIconColor = AbsherTextSecondary,
+                    unselectedTextColor = AbsherTextSecondary,
                   ),
                 modifier = Modifier.testTag("nav_tab_${tab.name.lowercase()}"),
               )
@@ -337,7 +481,7 @@ private fun PortalAuthenticatedWorkspace(
       Row(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
         if (useNavRail) {
           NavigationRail(
-            containerColor = Color.White,
+            containerColor = AbsherDarkNavBar,
             modifier = Modifier.fillMaxHeight(),
           ) {
             Spacer(modifier = Modifier.height(16.dp))
@@ -360,11 +504,11 @@ private fun PortalAuthenticatedWorkspace(
                 },
                 colors =
                   NavigationRailItemDefaults.colors(
-                    selectedIconColor = PortalEmerald,
-                    selectedTextColor = PortalEmerald,
-                    indicatorColor = Color(0xFFEBF7F0),
-                    unselectedIconColor = PortalTextMuted,
-                    unselectedTextColor = PortalTextMuted,
+                    selectedIconColor = AbsherMintAccent,
+                    selectedTextColor = AbsherMintAccent,
+                    indicatorColor = AbsherHeaderGreen.copy(alpha = 0.45f),
+                    unselectedIconColor = AbsherTextSecondary,
+                    unselectedTextColor = AbsherTextSecondary,
                   ),
               )
             }
@@ -382,24 +526,23 @@ private fun PortalAuthenticatedWorkspace(
               LandingScreen(
                 employeeId = uiState.signedInUser.orEmpty(),
                 employee = currentEmployee,
-                requestsCount = requests.size,
-                appointmentsCount = appointments.size,
-                selectedServiceId = uiState.selectedServiceId,
-                isViewAllOpen = uiState.isViewAllOpen,
-                onSignOutClick = loginViewModel::onSignOut,
-                onNavigateTab = loginViewModel::onSelectTab,
-                onOpenSector = { sector ->
-                  loginViewModel.onSelectTab(PortalTab.SERVICES)
-                  loginViewModel.onToggleSector(sector)
+                isImportantUpdatesDismissed = uiState.isImportantUpdatesDismissed,
+                onDismissImportantUpdates = loginViewModel::onDismissImportantUpdates,
+                onSearchClick = { loginViewModel.onSelectTab(PortalTab.SERVICES) },
+                onSettingsClick = loginViewModel::onOpenSettings,
+                onNotificationsClick = loginViewModel::onOpenNotificationsModal,
+                onTurnOnNotificationsClick = {
+                  loginViewModel.onDismissImportantUpdates()
+                  loginViewModel.onShowSnackbar("Important Absher notifications enabled")
                 },
-                onServiceClick = loginViewModel::onSelectService,
-                onMostUsedServiceClick = { service ->
-                  loginViewModel.onSelectTab(PortalTab.SERVICES)
-                  loginViewModel.onOpenHrService(service)
+                onQuickAccessServiceClick = { serviceId ->
+                  loginViewModel.onOpenHrServiceById(serviceId)
                 },
-                onDismissServiceDetail = loginViewModel::onDismissServiceDetail,
-                onViewAllClick = loginViewModel::onOpenViewAll,
-                onDismissViewAll = loginViewModel::onDismissViewAll,
+                onOpenVehiclesSheet = {},
+                onSurveySubmitted = loginViewModel::onShowSnackbar,
+                isProfileDialogOpen = isProfileModalOpen,
+                onOpenProfileDialog = { isProfileModalOpen = true },
+                onDismissProfileDialog = { isProfileModalOpen = false },
               )
             }
             PortalTab.SERVICES -> {
@@ -414,41 +557,137 @@ private fun PortalAuthenticatedWorkspace(
                 onDismissService = loginViewModel::onDismissHrService,
                 onRequestNotesChange = loginViewModel::onRequestNotesChange,
                 onSubmitRequest = loginViewModel::onSubmitHrServiceRequest,
+                onSettingsClick = loginViewModel::onOpenSettings,
+                onNotificationsClick = loginViewModel::onOpenNotificationsModal,
               )
             }
-            PortalTab.APPOINTMENTS -> {
-              AppointmentsScreen(
-                appointments = appointments,
-                isBookOpen = uiState.isBookAppointmentOpen,
-                selectedDept = uiState.selectedBookingDept,
-                selectedSlot = uiState.selectedBookingSlot,
-                onOpenBook = loginViewModel::onOpenBookAppointment,
-                onDismissBook = loginViewModel::onDismissBookAppointment,
-                onSelectDept = loginViewModel::onSelectBookingDept,
-                onSelectSlot = loginViewModel::onSelectBookingSlot,
-                onConfirmBook = loginViewModel::onConfirmAppointmentBooking,
-                onCancelAppointment = loginViewModel::onCancelAppointment,
-              )
-            }
-            PortalTab.INQUIRIES -> {
-              InquiriesScreen(
-                employeeId = uiState.signedInUser.orEmpty(),
+            PortalTab.FAMILY -> {
+              FamilyTabScreen(
                 employee = currentEmployee,
-                doNotLogout = uiState.doNotLogout,
-                requests = requests,
-                selectedInquiryType = uiState.selectedInquiryType,
-                onSelectInquiryType = loginViewModel::onSelectInquiryType,
-                verifyInput = uiState.certificateVerifyInput,
-                verifyResult = uiState.certificateVerifyResult,
-                onVerifyInputChange = loginViewModel::onCertificateVerifyInputChange,
-                onVerifyClick = loginViewModel::onVerifyCertificate,
-                onSignOutClick = loginViewModel::onSignOut,
+                searchQuery = uiState.familySearchQuery,
+                onSearchChange = loginViewModel::onFamilySearchChange,
+                onOpenFamilyService = { loginViewModel.onOpenHrServiceById("family_dependents") },
+                onSettingsClick = loginViewModel::onOpenSettings,
+                onNotificationsClick = loginViewModel::onOpenNotificationsModal,
+              )
+            }
+            PortalTab.WORKERS -> {
+              WorkersTabScreen(
+                employee = currentEmployee,
+                searchQuery = uiState.workersSearchQuery,
+                onSearchChange = loginViewModel::onWorkersSearchChange,
+                onOpenWorkersService = { loginViewModel.onOpenHrServiceById("family_workers") },
+                onSettingsClick = loginViewModel::onOpenSettings,
+                onNotificationsClick = loginViewModel::onOpenNotificationsModal,
+              )
+            }
+            PortalTab.OTHER -> {
+              OtherServicesScreen(
+                searchQuery = uiState.otherSearchQuery,
+                isPersonaliseDismissed = uiState.isPersonaliseSpaceDismissed,
+                onSearchChange = loginViewModel::onOtherSearchChange,
+                onDismissPersonalise = loginViewModel::onDismissPersonaliseSpace,
+                onOpenManageAppointments = loginViewModel::onOpenAppointmentsModal,
+                onOpenDocumentDelivery = { loginViewModel.onOpenHrServiceById("doc_delivery") },
+                onOpenInquiries = { loginViewModel.onOpenInquiriesModal(InquiryType.BORDER_NUMBER) },
+                onOpenRequests = loginViewModel::onOpenRequestsModal,
+                onOpenServiceById = loginViewModel::onOpenHrServiceById,
+                onOpenCustomService = loginViewModel::onOpenCustomServiceSheet,
+                onSettingsClick = loginViewModel::onOpenSettings,
+                onNotificationsClick = loginViewModel::onOpenNotificationsModal,
               )
             }
           }
         }
       }
     }
+  }
+
+  // Service Sheet available from any tab (Home Quick Access, Other, Family, Workers)
+  if (uiState.activeTab != PortalTab.SERVICES && uiState.activeHrService != null) {
+    ServiceRequestBottomSheet(
+      activeService = uiState.activeHrService,
+      requestNotes = uiState.requestNotes,
+      onDismissService = loginViewModel::onDismissHrService,
+      onRequestNotesChange = loginViewModel::onRequestNotesChange,
+      onSubmitRequest = loginViewModel::onSubmitHrServiceRequest,
+    )
+  }
+
+  if (uiState.isSettingsOpen) {
+    AbsherSettingsDialog(
+      employee = currentEmployee,
+      fallbackEmployeeId = uiState.signedInUser.orEmpty(),
+      isGuestMode = false,
+      useBiometrics = uiState.useBiometrics,
+      blurImages = uiState.blurImages,
+      appLanguage = uiState.appLanguage,
+      calendarType = uiState.calendarType,
+      onDismiss = loginViewModel::onDismissSettings,
+      onOpenProfile = {
+        loginViewModel.onDismissSettings()
+        loginViewModel.onSelectTab(PortalTab.HOME)
+        isProfileModalOpen = true
+      },
+      onToggleBiometrics = loginViewModel::onToggleBiometrics,
+      onToggleBlurImages = loginViewModel::onToggleBlurImages,
+      onSelectLanguage = loginViewModel::onSelectLanguage,
+      onSelectCalendarType = loginViewModel::onSelectCalendarType,
+      onInfoMessage = loginViewModel::onShowSnackbar,
+      onLogOutClick = loginViewModel::onSignOut,
+    )
+  }
+
+  if (uiState.isNotificationsModalOpen) {
+    NotificationsModalSheet(
+      employee = currentEmployee,
+      onDismiss = loginViewModel::onDismissNotificationsModal,
+    )
+  }
+
+  if (uiState.isSupportSheetOpen) {
+    SupportCenterSheet(
+      onDismiss = loginViewModel::onDismissSupportSheet,
+      onOpenInquiries = { loginViewModel.onOpenInquiriesModal(InquiryType.IQAMA_VALIDITY) },
+      onOpenAppointments = loginViewModel::onOpenAppointmentsModal,
+    )
+  }
+
+  if (uiState.isAppointmentsModalOpen) {
+    ManageAppointmentsDialog(
+      appointments = appointments,
+      isBookOpen = uiState.isBookAppointmentOpen,
+      selectedDept = uiState.selectedBookingDept,
+      selectedSlot = uiState.selectedBookingSlot,
+      onDismiss = loginViewModel::onDismissAppointmentsModal,
+      onOpenBook = loginViewModel::onOpenBookAppointment,
+      onDismissBook = loginViewModel::onDismissBookAppointment,
+      onSelectDept = loginViewModel::onSelectBookingDept,
+      onSelectSlot = loginViewModel::onSelectBookingSlot,
+      onConfirmBook = loginViewModel::onConfirmAppointmentBooking,
+      onCancelAppointment = loginViewModel::onCancelAppointment,
+    )
+  }
+
+  if (uiState.isInquiriesModalOpen) {
+    PublicInquiriesDialog(
+      employeeId = uiState.signedInUser.orEmpty(),
+      employee = currentEmployee,
+      selectedInquiryType = uiState.selectedInquiryType,
+      verifyInput = uiState.certificateVerifyInput,
+      verifyResult = uiState.certificateVerifyResult,
+      onSelectInquiryType = loginViewModel::onSelectInquiryType,
+      onVerifyInputChange = loginViewModel::onCertificateVerifyInputChange,
+      onVerifyClick = loginViewModel::onVerifyCertificate,
+      onDismiss = loginViewModel::onDismissInquiriesModal,
+    )
+  }
+
+  if (uiState.isRequestsModalOpen) {
+    ResidentRequestsDialog(
+      requests = requests,
+      onDismiss = loginViewModel::onDismissRequestsModal,
+    )
   }
 }
 
@@ -471,7 +710,7 @@ fun LoginScreen(
     modifier =
       modifier
         .fillMaxSize()
-        .background(MaterialTheme.colorScheme.background)
+        .background(AbsherDarkBg)
         .windowInsetsPadding(WindowInsets.safeDrawing),
     contentAlignment = Alignment.TopCenter,
   ) {
@@ -486,7 +725,6 @@ fun LoginScreen(
     ) {
       Spacer(modifier = Modifier.height(6.dp))
 
-      // Top-left green back arrow matching the screenshot
       Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
         IconButton(
           onClick = onBackClick,
@@ -495,30 +733,27 @@ fun LoginScreen(
           Icon(
             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
             contentDescription = stringResource(R.string.cd_back_button),
-            tint = PortalEmerald,
-            modifier = Modifier.size(26.dp),
+            tint = Color.White,
+            modifier = Modifier.size(24.dp),
           )
         }
       }
 
       Spacer(modifier = Modifier.height(4.dp))
 
-      // Centered dual green HR Portal mark
-      HrPortalBrandLogo()
+      HrPortalBrandLogo(tintColor = Color.White, compact = false)
 
-      Spacer(modifier = Modifier.height(34.dp))
+      Spacer(modifier = Modifier.height(28.dp))
 
-      // Main title: "Login to HR Portal"
       Text(
         text = stringResource(R.string.login_title),
-        style = MaterialTheme.typography.headlineMedium,
-        color = PortalTextPrimary,
+        style = MaterialTheme.typography.headlineMedium.copy(fontSize = 25.sp, fontWeight = FontWeight.Bold),
+        color = AbsherTextPrimary,
         textAlign = TextAlign.Center,
       )
 
       Spacer(modifier = Modifier.height(24.dp))
 
-      // Username or ID number input box
       PortalStackedInputField(
         label = stringResource(R.string.label_username_or_id),
         value = uiState.username,
@@ -533,7 +768,6 @@ fun LoginScreen(
 
       Spacer(modifier = Modifier.height(14.dp))
 
-      // Password input box
       PortalStackedInputField(
         label = stringResource(R.string.label_password),
         value = uiState.password,
@@ -562,7 +796,7 @@ fun LoginScreen(
                   if (uiState.isPasswordVisible) Icons.Filled.VisibilityOff
                   else Icons.Filled.Visibility,
                 contentDescription = stringResource(R.string.cd_toggle_password_visibility),
-                tint = PortalTextMuted,
+                tint = AbsherTextMuted,
                 modifier = Modifier.size(20.dp),
               )
             }
@@ -573,10 +807,10 @@ fun LoginScreen(
 
       Spacer(modifier = Modifier.height(12.dp))
 
-      // Right-aligned "Do not logout" row with green checkbox
+      // Left-aligned "Keep me logged in" checkbox matching 00:48
       Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.End,
+        horizontalArrangement = Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically,
       ) {
         Row(
@@ -587,23 +821,22 @@ fun LoginScreen(
                 onClick = onToggleDoNotLogout,
               )
               .minimumInteractiveComponentSize()
-              .padding(start = 8.dp, end = 4.dp)
+              .padding(end = 8.dp)
               .testTag("do_not_logout_checkbox"),
           verticalAlignment = Alignment.CenterVertically,
         ) {
+          PortalGreenCheckbox(checked = uiState.doNotLogout)
+          Spacer(modifier = Modifier.width(12.dp))
           Text(
             text = stringResource(R.string.label_do_not_logout),
-            style = MaterialTheme.typography.titleMedium,
-            color = PortalTextPrimary,
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
+            color = AbsherTextPrimary,
           )
-          Spacer(modifier = Modifier.width(14.dp))
-          PortalGreenCheckbox(checked = uiState.doNotLogout)
         }
       }
 
-      Spacer(modifier = Modifier.height(12.dp))
+      Spacer(modifier = Modifier.height(10.dp))
 
-      // Info notice row with blue circular "i" icon
       Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -611,21 +844,20 @@ fun LoginScreen(
         Icon(
           imageVector = Icons.Filled.Info,
           contentDescription = stringResource(R.string.cd_info_icon),
-          tint = PortalInfoBlue,
-          modifier = Modifier.size(24.dp),
+          tint = AbsherInfoBadgeBlue,
+          modifier = Modifier.size(20.dp),
         )
-        Spacer(modifier = Modifier.width(14.dp))
+        Spacer(modifier = Modifier.width(10.dp))
         Text(
           text = stringResource(R.string.info_app_lock_notice),
-          style = MaterialTheme.typography.bodyMedium,
-          color = PortalTextSecondary,
+          style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
+          color = AbsherTextSecondary,
           modifier = Modifier.weight(1f),
         )
       }
 
       Spacer(modifier = Modifier.height(34.dp))
 
-      // Full-width primary emerald LOGIN button
       Button(
         onClick = {
           focusManager.clearFocus()
@@ -642,13 +874,12 @@ fun LoginScreen(
       ) {
         Text(
           text = stringResource(R.string.action_login),
-          style = MaterialTheme.typography.labelLarge,
+          style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp),
         )
       }
 
       Spacer(modifier = Modifier.height(18.dp))
 
-      // Centered "Forgot password" link
       TextButton(
         onClick = onForgotPasswordClick,
         modifier = Modifier.minimumInteractiveComponentSize().testTag("forgot_password_button"),
@@ -656,7 +887,7 @@ fun LoginScreen(
         Text(
           text = stringResource(R.string.action_forgot_password),
           style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-          color = PortalEmerald,
+          color = AbsherMintAccent,
         )
       }
 
@@ -683,8 +914,8 @@ private fun PortalStackedInputField(
   val borderColor =
     when {
       errorMessage != null -> PortalErrorRed
-      isFocused -> PortalEmerald
-      else -> PortalFieldBorder
+      isFocused -> AbsherEmeraldBright
+      else -> AbsherDarkBorder
     }
   val borderWidth = if (isFocused || errorMessage != null) 1.5.dp else 1.dp
   val shape = RoundedCornerShape(10.dp)
@@ -694,7 +925,7 @@ private fun PortalStackedInputField(
       modifier =
         Modifier.fillMaxWidth()
           .clip(shape)
-          .background(Color.White)
+          .background(AbsherDarkCard)
           .border(width = borderWidth, color = borderColor, shape = shape)
           .padding(horizontal = 16.dp, vertical = 10.dp),
       verticalAlignment = Alignment.CenterVertically,
@@ -703,7 +934,7 @@ private fun PortalStackedInputField(
         Text(
           text = label,
           style = MaterialTheme.typography.labelSmall,
-          color = if (errorMessage != null) PortalErrorRed else PortalTextSecondary,
+          color = if (errorMessage != null) PortalErrorRed else AbsherTextSecondary,
         )
         Spacer(modifier = Modifier.height(3.dp))
         Box(contentAlignment = Alignment.CenterStart) {
@@ -711,15 +942,15 @@ private fun PortalStackedInputField(
             Text(
               text = placeholder,
               style = MaterialTheme.typography.bodyLarge,
-              color = PortalTextMuted,
+              color = AbsherTextMuted,
             )
           }
           BasicTextField(
             value = value,
             onValueChange = onValueChange,
             singleLine = true,
-            textStyle = MaterialTheme.typography.bodyLarge.copy(color = PortalTextPrimary),
-            cursorBrush = SolidColor(PortalEmerald),
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = AbsherTextPrimary),
+            cursorBrush = SolidColor(AbsherMintAccent),
             visualTransformation = visualTransformation,
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,
@@ -756,10 +987,10 @@ private fun PortalGreenCheckbox(checked: Boolean, modifier: Modifier = Modifier)
       modifier
         .size(22.dp)
         .clip(shape)
-        .background(if (checked) PortalEmerald else Color.Transparent)
+        .background(if (checked) AbsherMintAccent else Color.Transparent)
         .border(
           width = if (checked) 0.dp else 1.8.dp,
-          color = if (checked) PortalEmerald else PortalTextMuted,
+          color = if (checked) AbsherMintAccent else AbsherTextMuted,
           shape = shape,
         ),
     contentAlignment = Alignment.Center,
@@ -768,7 +999,7 @@ private fun PortalGreenCheckbox(checked: Boolean, modifier: Modifier = Modifier)
       Icon(
         imageVector = Icons.Filled.Check,
         contentDescription = null,
-        tint = Color.White,
+        tint = Color(0xFF0E291A),
         modifier = Modifier.size(16.dp),
       )
     }
@@ -784,12 +1015,12 @@ private fun ForgotPasswordDialog(
 ) {
   AlertDialog(
     onDismissRequest = onDismiss,
-    containerColor = Color.White,
+    containerColor = AbsherDarkCard,
     title = {
       Text(
         text = stringResource(R.string.forgot_password_title),
         style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp),
-        color = PortalTextPrimary,
+        color = AbsherTextPrimary,
       )
     },
     text = {
@@ -797,14 +1028,21 @@ private fun ForgotPasswordDialog(
         Text(
           text = stringResource(R.string.forgot_password_message),
           style = MaterialTheme.typography.bodyMedium,
-          color = PortalTextSecondary,
+          color = AbsherTextSecondary,
         )
         Spacer(modifier = Modifier.height(14.dp))
         OutlinedTextField(
           value = input,
           onValueChange = onInputChange,
           singleLine = true,
-          label = { Text(stringResource(R.string.forgot_password_hint)) },
+          label = { Text(stringResource(R.string.forgot_password_hint), color = AbsherTextSecondary) },
+          colors =
+            OutlinedTextFieldDefaults.colors(
+              focusedTextColor = AbsherTextPrimary,
+              unfocusedTextColor = AbsherTextPrimary,
+              focusedBorderColor = AbsherMintAccent,
+              unfocusedBorderColor = AbsherDarkBorder,
+            ),
           modifier = Modifier.fillMaxWidth().testTag("forgot_password_input"),
         )
       }
@@ -821,7 +1059,7 @@ private fun ForgotPasswordDialog(
     },
     dismissButton = {
       TextButton(onClick = onDismiss) {
-        Text(text = stringResource(R.string.action_cancel), color = PortalTextSecondary)
+        Text(text = stringResource(R.string.action_cancel), color = AbsherTextSecondary)
       }
     },
   )
