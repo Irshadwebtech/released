@@ -48,20 +48,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -77,7 +75,6 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.R
 import com.example.data.local.EmployeeEntity
 import com.example.ui.theme.PortalEmerald
-import com.example.ui.theme.PortalEmeraldBrand
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import java.io.File
 import kotlin.math.cos
@@ -796,23 +793,12 @@ fun DynamicQrCodeDialog(
 
 @Composable
 private fun AbsherCenterEmblem(modifier: Modifier = Modifier) {
-  Canvas(modifier = modifier) {
-    val w = size.width
-    val h = size.height
-    val barCount = 5
-    val barWidth = w / (barCount * 2f - 1f)
-    val green = PortalEmeraldBrand
-    for (i in 0 until barCount) {
-      val topFrac = if (i % 2 == 0) 0.08f else 0.24f
-      val botFrac = if (i == 2) 0.96f else 0.84f
-      drawRoundRect(
-        color = green,
-        topLeft = Offset(i * barWidth * 2f, h * topFrac),
-        size = Size(barWidth, h * (botFrac - topFrac)),
-        cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f),
-      )
-    }
-  }
+  Image(
+    painter = painterResource(id = R.drawable.absher_mark_logo),
+    contentDescription = null,
+    contentScale = ContentScale.Fit,
+    modifier = modifier,
+  )
 }
 
 @Composable
@@ -856,35 +842,11 @@ private fun ArabicFieldLine(label: String, value: String) {
 
 @Composable
 private fun CardOfficialCrest(modifier: Modifier = Modifier) {
-  Canvas(modifier = modifier) {
-    val w = size.width
-    val h = size.height
-    val cx = w / 2f
-    val cy = h / 2f
-    val r = size.minDimension * 0.46f
-
-    drawCircle(color = CardHeaderGold, radius = r, center = Offset(cx, cy), style = Stroke(width = 1.8.dp.toPx()))
-    drawCircle(color = PortalEmerald, radius = r * 0.80f, center = Offset(cx, cy), style = Stroke(width = 1.dp.toPx()))
-
-    drawLine(
-      color = PortalEmerald,
-      start = Offset(cx - r * 0.48f, cy + r * 0.35f),
-      end = Offset(cx + r * 0.48f, cy - r * 0.35f),
-      strokeWidth = 1.6.dp.toPx(),
-      cap = StrokeCap.Round,
-    )
-    drawLine(
-      color = PortalEmerald,
-      start = Offset(cx + r * 0.48f, cy + r * 0.35f),
-      end = Offset(cx - r * 0.48f, cy - r * 0.35f),
-      strokeWidth = 1.6.dp.toPx(),
-      cap = StrokeCap.Round,
-    )
-    val palmPath =
-      Path().apply {
-        moveTo(cx, cy - r * 0.55f)
-        lineTo(cx, cy + r * 0.25f)
-      }
-    drawPath(palmPath, color = CardHeaderGold, style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round))
-  }
+  Image(
+    painter = painterResource(id = R.drawable.absher_moi_crest),
+    contentDescription = null,
+    contentScale = ContentScale.Fit,
+    colorFilter = ColorFilter.tint(CardHeaderGold),
+    modifier = modifier,
+  )
 }
