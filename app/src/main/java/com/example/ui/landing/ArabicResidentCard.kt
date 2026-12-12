@@ -1,7 +1,6 @@
 package com.example.ui.landing
 
 import android.graphics.BitmapFactory
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -50,15 +49,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -85,31 +79,20 @@ import com.example.data.local.EmployeeEntity
 import com.example.ui.theme.PortalEmerald
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import java.io.File
-import kotlin.math.PI
 import kotlin.math.min
-import kotlin.math.sin
 import kotlinx.coroutines.delay
 
-private val CardIvoryHeader = Color(0xFFFAF9F7)
-private val CardPeachTint = Color(0xFFF3E4DE)
-private val CardCreamBody = Color(0xFFF6F2DE)
 private val CardBorderEdge = Color(0xFFD7D2BD)
-private val CardHeaderGold = Color(0xFF9F9438)
-private val CardLabelTaupe = Color(0xFF706D61)
-private val CardWaveHeaderGray = Color(0xFFCFCBC2)
-private val CardWavePeachRose = Color(0xFFD6BCB4)
-private val CardWaveGoldOlive = Color(0xFFD9D0A2)
-private val CardRibbonTaupe = Color(0xFFC4BEB0)
-private val CardWatermarkGold = Color(0xFFC6BA78)
+private val CardLabelTaupe = Color(0xFF5D5C54)
 private val CardInkPrimary = Color(0xFF1D1F1C)
-private val CardInkSecondary = Color(0xFF2B2E2A)
+private val CardInkSecondary = Color(0xFF2D302C)
 
-private val CairoFontFamily =
+private val NotoArabicFontFamily =
   FontFamily(
-    Font(R.font.cairo, FontWeight.Normal),
-    Font(R.font.cairo, FontWeight.Medium),
-    Font(R.font.cairo, FontWeight.SemiBold),
-    Font(R.font.cairo, FontWeight.Bold),
+    Font(R.font.noto_sans_arabic, FontWeight.Normal),
+    Font(R.font.noto_sans_arabic, FontWeight.Medium),
+    Font(R.font.noto_sans_arabic, FontWeight.SemiBold),
+    Font(R.font.noto_sans_arabic, FontWeight.Bold),
   )
 
 private fun toArabicIndicDigits(input: String): String =
@@ -251,202 +234,48 @@ fun ArabicResidentIdCardContent(
             .shadow(
               elevation = 5.dp,
               shape = cardShape,
-              ambientColor = Color.Black.copy(alpha = 0.18f),
-              spotColor = Color.Black.copy(alpha = 0.18f),
+              ambientColor = Color.Black.copy(alpha = 0.22f),
+              spotColor = Color.Black.copy(alpha = 0.22f),
             )
             .clip(cardShape)
-            .background(CardIvoryHeader)
-            .border(0.6.dp, CardBorderEdge, cardShape)
       ) {
-        // 1. Multi-layer Guilloche Security Lines, Peach/Cream Bands & Woven Ribbons
-        Canvas(modifier = Modifier.matchParentSize()) {
-          val w = size.width
-          val h = size.height
-          val splitY = h * 0.244f
-
-          // Top clean ivory zone
-          drawRect(
-            color = CardIvoryHeader,
-            topLeft = Offset.Zero,
-            size = Size(w, splitY),
-          )
-          // Body cream vertical tint
-          drawRect(
-            brush =
-              Brush.verticalGradient(
-                colorStops =
-                  arrayOf(
-                    0.0f to Color(0xFFF6EFE9),
-                    0.22f to Color(0xFFF7F4E6),
-                    1.0f to CardCreamBody,
-                  ),
-                startY = splitY,
-                endY = h,
-              ),
-            topLeft = Offset(0f, splitY),
-            size = Size(w, h - splitY),
-          )
-          // Warm rose-peach security wash across upper portrait/name zone (left 78% fading cleanly)
-          drawRect(
-            brush =
-              Brush.horizontalGradient(
-                colorStops =
-                  arrayOf(
-                    0.0f to CardPeachTint.copy(alpha = 0.85f),
-                    0.66f to CardPeachTint.copy(alpha = 0.72f),
-                    0.86f to CardPeachTint.copy(alpha = 0.12f),
-                    1.0f to Color.Transparent,
-                  ),
-                startX = 0f,
-                endX = w,
-              ),
-            topLeft = Offset(0f, splitY),
-            size = Size(w, h * 0.22f),
-          )
-          // Soft bottom fade back into crisp ivory near woven bottom ribbon
-          drawRect(
-            brush =
-              Brush.verticalGradient(
-                colorStops =
-                  arrayOf(
-                    0.0f to Color.Transparent,
-                    0.60f to Color(0xFFF9F7EE).copy(alpha = 0.75f),
-                    1.0f to CardIvoryHeader.copy(alpha = 0.92f),
-                  ),
-                startY = h * 0.86f,
-                endY = h,
-              ),
-            topLeft = Offset(0f, h * 0.86f),
-            size = Size(w, h * 0.14f),
-          )
-
-          // Layer A: 82 In-phase continuous horizontal sine waves (zoomable hairline guilloche)
-          val rowCount = 82
-          val stepY = h / rowCount.toFloat()
-          val waveCycles = 17.5f
-          val samples = 112
-          val waveAmp = h * 0.0066f
-          val waveStroke = h * 0.0019f
-          val path = Path()
-
-          for (row in 0..rowCount) {
-            val baseY = row * stepY
-            path.reset()
-            for (step in 0..samples) {
-              val t = step / samples.toFloat()
-              val px = t * w
-              val py = baseY + sin(t * waveCycles * 2f * PI.toFloat()) * waveAmp
-              if (step == 0) path.moveTo(px, py) else path.lineTo(px, py)
-            }
-            val lineColor =
-              when {
-                baseY < h * 0.228f -> CardWaveHeaderGray.copy(alpha = 0.62f)
-                baseY < h * 0.435f -> CardWavePeachRose.copy(alpha = 0.56f)
-                baseY < h * 0.900f -> CardWaveGoldOlive.copy(alpha = 0.60f)
-                else -> CardWaveHeaderGray.copy(alpha = 0.54f)
-              }
-            drawPath(path = path, color = lineColor, style = Stroke(width = waveStroke))
-          }
-
-          // Layer B: Woven crisscross security ribbon at header split AND bottom border
-          fun drawWovenRibbon(centerY: Float, halfHeight: Float, ribbonColor: Color) {
-            val strandCount = 8
-            val ribbonCycles = 6.2f
-            val ribbonStroke = h * 0.0017f
-            for (i in 0 until strandCount) {
-              val phase = (i.toFloat() / strandCount) * PI.toFloat()
-              // Forward strand
-              path.reset()
-              for (step in 0..samples) {
-                val t = step / samples.toFloat()
-                val px = t * w
-                val py = centerY + sin(t * ribbonCycles * 2f * PI.toFloat() + phase) * halfHeight
-                if (step == 0) path.moveTo(px, py) else path.lineTo(px, py)
-              }
-              drawPath(path = path, color = ribbonColor, style = Stroke(width = ribbonStroke))
-              // Counter-phase strand creating authentic diamond weave
-              path.reset()
-              for (step in 0..samples) {
-                val t = step / samples.toFloat()
-                val px = t * w
-                val py = centerY - sin(t * ribbonCycles * 2f * PI.toFloat() + phase * 1.15f) * halfHeight
-                if (step == 0) path.moveTo(px, py) else path.lineTo(px, py)
-              }
-              drawPath(path = path, color = ribbonColor, style = Stroke(width = ribbonStroke))
-            }
-          }
-
-          drawWovenRibbon(
-            centerY = h * 0.238f,
-            halfHeight = h * 0.028f,
-            ribbonColor = CardRibbonTaupe.copy(alpha = 0.46f),
-          )
-          drawWovenRibbon(
-            centerY = h * 0.948f,
-            halfHeight = h * 0.050f,
-            ribbonColor = CardRibbonTaupe.copy(alpha = 0.44f),
-          )
-        }
-
-        // 2. Giant Centered Faint Ministry of Interior Seal Watermark behind data fields
+        // 1. Pixel-authentic Security Guilloche Template Background
+        //    (Includes exact MOI crest & calligraphy, "هوية مقيم / رقم النسخة",
+        //     woven diamond security ribbons, rose-peach/cream bands, and center seal watermark)
         Image(
-          painter = painterResource(id = R.drawable.resident_card_moi_crest),
+          painter = painterResource(id = R.drawable.resident_card_template_bg),
           contentDescription = null,
-          contentScale = ContentScale.Fit,
-          colorFilter = ColorFilter.tint(CardWatermarkGold),
-          alpha = 0.25f,
-          modifier =
-            Modifier.offset(x = cardW * 0.422f, y = cardH * 0.392f)
-              .size(cardH * 0.595f),
+          contentScale = ContentScale.FillBounds,
+          modifier = Modifier.fillMaxSize(),
         )
 
-        // 3. Top-Left Header: Authentic "هوية مقيم" calligraphy + "رقم النسخة ١" centered above photo column
-        Column(
+        // 2. Dynamic Copy Number Digit ("١", "٢", ...) positioned cleanly beside "رقم النسخة"
+        Box(
           modifier =
-            Modifier.offset(x = cardW * 0.095f, y = cardH * 0.062f)
-              .width(cardW * 0.268f),
-          horizontalAlignment = Alignment.CenterHorizontally,
+            Modifier.offset(x = cardW * 0.095f, y = cardH * 0.163f)
+              .size(width = cardW * 0.045f, height = cardH * 0.055f),
+          contentAlignment = Alignment.CenterEnd,
         ) {
-          Image(
-            painter = painterResource(id = R.drawable.resident_card_title_iqama),
-            contentDescription = "هوية مقيم",
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.width(cardW * 0.214f).height(cardH * 0.076f),
-          )
-          Spacer(modifier = Modifier.height(cardH * 0.010f))
           Text(
-            text = "رقم النسخة ${toArabicIndicDigits(copyNumber)}",
+            text = toArabicIndicDigits(copyNumber),
             style =
               MaterialTheme.typography.labelMedium.copy(
-                fontFamily = CairoFontFamily,
-                fontSize = (11.2f * s).sp,
-                lineHeight = (14f * s).sp,
-                fontWeight = FontWeight.Medium,
-                textDirection = TextDirection.Rtl,
+                fontFamily = NotoArabicFontFamily,
+                fontSize = (10.5f * s).sp,
+                lineHeight = (12f * s).sp,
+                fontWeight = FontWeight.Bold,
+                platformStyle = PlatformTextStyle(includeFontPadding = false),
               ),
-            color = CardHeaderGold,
-            textAlign = TextAlign.Center,
+            color = CardInkSecondary,
             maxLines = 1,
           )
         }
 
-        // 4. Top-Right Header: Authentic "المملكة العربية السعودية / وزارة الداخلية" + Two-Tone Crest
-        Image(
-          painter = painterResource(id = R.drawable.resident_card_moi_header),
-          contentDescription = "المملكة العربية السعودية - وزارة الداخلية",
-          contentScale = ContentScale.Fit,
-          alignment = Alignment.CenterEnd,
-          modifier =
-            Modifier.offset(x = cardW * 0.606f, y = cardH * 0.024f)
-              .size(width = cardW * 0.368f, height = cardH * 0.200f),
-        )
-
-        // 5. Left Column: Portrait Photo
+        // 3. Left Column: Portrait Photo (exact card frame)
         Box(
           modifier =
             Modifier.offset(x = cardW * 0.100f, y = cardH * 0.275f)
               .size(width = cardW * 0.1785f, height = cardH * 0.466f)
-              .clip(RoundedCornerShape((1.5f * s).dp))
               .background(Color(0xFFE4E6E3)),
           contentAlignment = Alignment.Center,
         ) {
@@ -467,7 +296,7 @@ fun ArabicResidentIdCardContent(
           }
         }
 
-        // 6. Left Column: White Rounded QR + 4-Line Notice Box
+        // 4. Left Column: White Rounded QR + 4-Line Notice Box
         Box(
           modifier =
             Modifier.offset(x = cardW * 0.075f, y = cardH * 0.761f)
@@ -498,7 +327,6 @@ fun ArabicResidentIdCardContent(
                   modifier = Modifier.fillMaxSize(),
                 )
               }
-              // Centered white square with green Absher mark matching reference card
               Box(
                 modifier =
                   Modifier.size(width = cardH * 0.032f, height = cardH * 0.036f)
@@ -516,9 +344,9 @@ fun ArabicResidentIdCardContent(
               text = "يجب التحقق\nمن الرمز السريع\nقبل اعتماد\nالتعامل مع الهوية",
               style =
                 MaterialTheme.typography.labelSmall.copy(
-                  fontFamily = CairoFontFamily,
-                  fontSize = (5.2f * s).sp,
-                  lineHeight = (6.3f * s).sp,
+                  fontFamily = NotoArabicFontFamily,
+                  fontSize = (5.0f * s).sp,
+                  lineHeight = (6.1f * s).sp,
                   fontWeight = FontWeight.Bold,
                   textDirection = TextDirection.Rtl,
                   platformStyle = PlatformTextStyle(includeFontPadding = false),
@@ -530,7 +358,7 @@ fun ArabicResidentIdCardContent(
           }
         }
 
-        // 7. Left Column: White Code-128 Barcode Box
+        // 5. Left Column: White Code-128 Barcode Box
         Box(
           modifier =
             Modifier.offset(x = cardW * 0.084f, y = cardH * 0.910f)
@@ -550,28 +378,30 @@ fun ArabicResidentIdCardContent(
           }
         }
 
-        // 8. Right Column: Arabic Name, English Name & Exact Aligned Metadata Rows
+        // 6. Right Column: Arabic Name, English Name & Exact Aligned Metadata Rows
         Column(
           modifier =
-            Modifier.offset(x = cardW * 0.335f, y = cardH * 0.268f)
-              .width(cardW * 0.611f),
+            Modifier.offset(x = cardW * 0.320f, y = cardH * 0.268f)
+              .width(cardW * 0.626f),
           horizontalAlignment = Alignment.End,
         ) {
           Text(
             text = arabicName,
             style =
               MaterialTheme.typography.titleMedium.copy(
-                fontFamily = CairoFontFamily,
-                fontSize = (13.4f * s).sp,
-                lineHeight = (16.5f * s).sp,
+                fontFamily = NotoArabicFontFamily,
+                fontSize = (14.2f * s).sp,
+                lineHeight = (17.2f * s).sp,
                 fontWeight = FontWeight.Bold,
                 textDirection = TextDirection.Rtl,
+                platformStyle = PlatformTextStyle(includeFontPadding = false),
               ),
             color = CardInkPrimary,
             textAlign = TextAlign.End,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
           )
+          Spacer(modifier = Modifier.height(cardH * 0.008f))
           Text(
             text = englishName.uppercase(),
             style =
@@ -579,7 +409,8 @@ fun ArabicResidentIdCardContent(
                 fontSize = (8.3f * s).sp,
                 lineHeight = (10.2f * s).sp,
                 fontWeight = FontWeight.Normal,
-                letterSpacing = (0.12f * s).sp,
+                letterSpacing = (0.10f * s).sp,
+                platformStyle = PlatformTextStyle(includeFontPadding = false),
               ),
             color = CardInkSecondary,
             textAlign = TextAlign.End,
@@ -638,7 +469,7 @@ fun ArabicResidentIdCardContent(
             }
           }
 
-          // Lower single-column 5-row metadata block (identical vertical pitch)
+          // Lower single-column 5-row metadata block
           ArabicFieldLine(
             label = "المهنة:",
             value = occupation,
@@ -676,7 +507,7 @@ fun ArabicResidentIdCardContent(
               text = "الحالة: موقوفة",
               style =
                 MaterialTheme.typography.labelSmall.copy(
-                  fontFamily = CairoFontFamily,
+                  fontFamily = NotoArabicFontFamily,
                   fontSize = (8.2f * s).sp,
                   fontWeight = FontWeight.Bold,
                 ),
@@ -1026,8 +857,8 @@ private fun ArabicFieldLine(
       text = value,
       style =
         MaterialTheme.typography.labelSmall.copy(
-          fontFamily = CairoFontFamily,
-          fontSize = (8.5f * scale).sp,
+          fontFamily = NotoArabicFontFamily,
+          fontSize = (8.7f * scale).sp,
           lineHeight = (10.5f * scale).sp,
           fontWeight = FontWeight.Bold,
           textDirection = TextDirection.Rtl,
@@ -1044,8 +875,8 @@ private fun ArabicFieldLine(
       text = label,
       style =
         MaterialTheme.typography.labelSmall.copy(
-          fontFamily = CairoFontFamily,
-          fontSize = (8.1f * scale).sp,
+          fontFamily = NotoArabicFontFamily,
+          fontSize = (8.3f * scale).sp,
           lineHeight = (10.5f * scale).sp,
           fontWeight = FontWeight.Medium,
           textDirection = TextDirection.Rtl,
